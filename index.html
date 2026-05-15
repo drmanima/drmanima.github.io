@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dr Manima — Official</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Barlow:wght@100;200;300;400&family=Barlow+Condensed:wght@200;300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #050508;
+    --deep: #080810;
+    --gold: #C8A84B;
+    --gold-light: #E8C96A;
+    --gold-dim: #7A6530;
+    --silver: #B8B0A0;
+    --white: #F0EBE0;
+    --glow: rgba(200, 168, 75, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 200;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 8px; height: 8px;
+    background: var(--gold);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 32px; height: 32px;
+    border: 1px solid var(--gold-dim);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: all 0.15s ease;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 60px 24px;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 100%, rgba(140, 100, 20, 0.25) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 30% at 20% 20%, rgba(200, 168, 75, 0.04) 0%, transparent 60%),
+      linear-gradient(180deg, #050508 0%, #08080F 60%, #0A0A14 100%);
+  }
+
+  .city-line {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 35%;
+    background: linear-gradient(180deg, transparent 0%, rgba(3,3,8,0.95) 100%);
+  }
+
+  /* Animated particles */
+  .particles {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 2px; height: 2px;
+    background: var(--gold);
+    border-radius: 50%;
+    opacity: 0;
+    animation: float-up var(--dur) var(--delay) infinite ease-in;
+  }
+  @keyframes float-up {
+    0% { opacity: 0; transform: translateY(0) scale(1); }
+    20% { opacity: var(--opacity); }
+    80% { opacity: var(--opacity); }
+    100% { opacity: 0; transform: translateY(-120px) scale(0.3); }
+  }
+
+  /* Thin gold line */
+  .gold-rule {
+    width: 1px;
+    height: 60px;
+    background: linear-gradient(180deg, transparent, var(--gold-dim), transparent);
+    margin: 0 auto 32px;
+    animation: fade-in 2s ease 0.5s both;
+  }
+
+  .hero-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 200;
+    font-size: 11px;
+    letter-spacing: 0.4em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    animation: fade-in 1.5s ease 0.8s both;
+  }
+
+  .hero-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 300;
+    font-size: clamp(52px, 14vw, 130px);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    line-height: 0.9;
+    position: relative;
+    animation: fade-in 1.5s ease 1s both;
+  }
+
+  .hero-name span {
+    display: block;
+    background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dim) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-name .dr {
+    font-size: clamp(28px, 7vw, 68px);
+    letter-spacing: 0.5em;
+    font-weight: 200;
+    margin-bottom: 4px;
+  }
+
+  .hero-sub {
+    font-family: 'Barlow', sans-serif;
+    font-weight: 100;
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    color: var(--silver);
+    text-transform: uppercase;
+    margin-top: 24px;
+    opacity: 0.6;
+    animation: fade-in 1.5s ease 1.4s both;
+  }
+
+  .hero-cta {
+    margin-top: 48px;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fade-in 1.5s ease 1.8s both;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 32px;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    text-decoration: none;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 300;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+  .btn-primary:hover {
+    color: var(--black);
+  }
+  .btn-primary:hover::before {
+    transform: translateX(0);
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 32px;
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--silver);
+    text-decoration: none;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 300;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+  }
+  .btn-secondary:hover {
+    border-color: var(--gold-dim);
+    color: var(--white);
+  }
+
+  /* Scroll indicator */
+  .scroll-hint {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    opacity: 0.3;
+    animation: fade-in 2s ease 2.5s both;
+  }
+  .scroll-hint span {
+    font-size: 9px;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+  }
+  .scroll-line {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(180deg, var(--gold-dim), transparent);
+    animation: scroll-pulse 2s ease infinite;
+  }
+  @keyframes scroll-pulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 0.8; transform: scaleY(1.2); }
+  }
+
+  /* SECTION */
+  section {
+    padding: 100px 24px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 200;
+    font-size: 10px;
+    letter-spacing: 0.5em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 48px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold-dim), transparent);
+    max-width: 200px;
+  }
+
+  /* MUSIC */
+  .music-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 24px;
+  }
+
+  .song-card {
+    position: relative;
+    cursor: none;
+    group: '';
+  }
+
+  .song-cover {
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--deep);
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 14px;
+  }
+
+  .song-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+    filter: brightness(0.85);
+  }
+
+  .song-card:hover .song-cover img {
+    transform: scale(1.05);
+    filter: brightness(1);
+  }
+
+  .song-cover-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgba(5,5,8,0.9) 100%);
+  }
+
+  .song-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .song-card:hover .song-play { opacity: 1; }
+
+  .play-icon {
+    width: 48px; height: 48px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+  .play-icon svg {
+    fill: var(--gold);
+    margin-left: 3px;
+  }
+
+  .song-new {
+    position: absolute;
+    top: 12px; right: 12px;
+    background: var(--gold);
+    color: var(--black);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    padding: 3px 8px;
+    text-transform: uppercase;
+  }
+
+  .song-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 300;
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--white);
+    margin-bottom: 4px;
+  }
+
+  .song-meta {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+  }
+
+  /* Featured release */
+  .featured-release {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: center;
+    margin-bottom: 64px;
+    padding-bottom: 64px;
+    border-bottom: 1px solid rgba(200,168,75,0.1);
+  }
+
+  @media (max-width: 600px) {
+    .featured-release { grid-template-columns: 1fr; gap: 32px; }
+  }
+
+  .featured-cover {
+    aspect-ratio: 1;
+    overflow: hidden;
+    position: relative;
+  }
+  .featured-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .featured-cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 0 1px rgba(200,168,75,0.2);
+  }
+
+  .featured-info { padding: 8px 0; }
+
+  .featured-tag {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 9px;
+    letter-spacing: 0.5em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .featured-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(36px, 7vw, 64px);
+    line-height: 1;
+    color: var(--white);
+    margin-bottom: 16px;
+    letter-spacing: 0.02em;
+  }
+
+  .featured-desc {
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--silver);
+    opacity: 0.7;
+    margin-bottom: 32px;
+    max-width: 320px;
+  }
+
+  .stream-links {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stream-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid rgba(255,255,255,0.06);
+    text-decoration: none;
+    color: var(--silver);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+    background: rgba(255,255,255,0.02);
+  }
+  .stream-link:hover {
+    border-color: var(--gold-dim);
+    color: var(--white);
+    background: rgba(200,168,75,0.05);
+  }
+  .stream-link svg {
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+  .stream-link:hover svg { opacity: 1; }
+
+  .presave-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: rgba(200,168,75,0.1);
+    border: 1px solid rgba(200,168,75,0.3);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-left: auto;
+  }
+
+  /* BIO */
+  .bio-section {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 64px;
+    align-items: start;
+  }
+  @media (max-width: 600px) {
+    .bio-section { grid-template-columns: 1fr; gap: 32px; }
+  }
+
+  .bio-left { position: sticky; top: 40px; }
+
+  .bio-name-large {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(48px, 10vw, 80px);
+    line-height: 0.9;
+    color: rgba(200,168,75,0.15);
+    letter-spacing: -0.02em;
+    user-select: none;
+  }
+
+  .bio-text {
+    font-size: 14px;
+    line-height: 2;
+    color: var(--silver);
+    opacity: 0.75;
+    margin-bottom: 24px;
+  }
+
+  .bio-text strong {
+    color: var(--white);
+    font-weight: 300;
+  }
+
+  .bio-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid rgba(200,168,75,0.1);
+  }
+
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 32px;
+    color: var(--gold);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+  }
+
+  /* LINKS / CONNECT */
+  .connect-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1px;
+    background: rgba(200,168,75,0.08);
+    border: 1px solid rgba(200,168,75,0.08);
+  }
+
+  .connect-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+    background: var(--black);
+    text-decoration: none;
+    color: var(--silver);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+  }
+  .connect-item:hover {
+    background: rgba(200,168,75,0.04);
+    color: var(--white);
+  }
+  .connect-icon {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(200,168,75,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: border-color 0.3s ease;
+  }
+  .connect-item:hover .connect-icon {
+    border-color: var(--gold);
+  }
+
+  /* FOOTER */
+  footer {
+    padding: 48px 24px;
+    text-align: center;
+    border-top: 1px solid rgba(200,168,75,0.08);
+    position: relative;
+  }
+
+  .footer-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.5em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    margin-bottom: 8px;
+  }
+
+  .footer-copy {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: rgba(255,255,255,0.15);
+  }
+
+  /* Animations */
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 0.8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Mobile */
+  @media (max-width: 480px) {
+    body { cursor: auto; }
+    .cursor, .cursor-ring { display: none; }
+    section { padding: 72px 20px; }
+    .music-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="particles" id="particles"></div>
+
+  <div class="gold-rule"></div>
+  <p class="hero-label">Albanian Music — Est. 2026</p>
+
+  <h1 class="hero-name">
+    <span class="dr">Dr</span>
+    <span>Manima</span>
+  </h1>
+
+  <p class="hero-sub">Afro Trap · Albanian Pop · Deep House</p>
+
+  <div class="hero-cta">
+    <a href="#music" class="btn-primary">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><polygon points="2,1 11,6 2,11"/></svg>
+      Muzika
+    </a>
+    <a href="https://distrokid.com/hyperfollow/drmanima/monopol" target="_blank" class="btn-secondary">
+      Pre-Save Monopol
+    </a>
+  </div>
+
+  <div class="scroll-hint">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</div>
+
+<!-- MUSIC -->
+<section id="music">
+  <p class="section-label reveal">Muzika</p>
+
+  <!-- Featured: Monopol -->
+  <div class="featured-release reveal">
+    <div class="featured-cover">
+      <img src="monopol_cover.png" alt="Monopol" onerror="this.style.background='linear-gradient(135deg,#0a0a14,#1a1408)';this.style.display='block'">
+    </div>
+    <div class="featured-info">
+      <p class="featured-tag">— Single · 29 Mai 2026</p>
+      <h2 class="featured-title">Monopol</h2>
+      <p class="featured-desc">Albanian Afro-Trap. Ekskluzivitet total. Vetëm ne të dy.</p>
+      <div class="stream-links">
+        <a href="https://distrokid.com/hyperfollow/drmanima/monopol" target="_blank" class="stream-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#1DB954"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+          Spotify
+          <span class="presave-badge">Pre-Save</span>
+        </a>
+        <a href="#" class="stream-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#FF0000"><path d="M23.495 6.205a3.007 3.007 0 0 0-2.088-2.088c-1.87-.501-9.396-.501-9.396-.501s-7.507-.01-9.396.501A3.007 3.007 0 0 0 .527 6.205a31.247 31.247 0 0 0-.522 5.805 31.247 31.247 0 0 0 .522 5.783 3.007 3.007 0 0 0 2.088 2.088c1.868.502 9.396.502 9.396.502s7.506 0 9.396-.502a3.007 3.007 0 0 0 2.088-2.088 31.247 31.247 0 0 0 .5-5.783 31.247 31.247 0 0 0-.5-5.805zM9.609 15.601V8.408l6.264 3.602z"/></svg>
+          YouTube Music
+        </a>
+        <a href="#" class="stream-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#FC3C44"><path d="M23.994 6.124a9.23 9.23 0 0 0-.24-2.19c-.317-1.31-1.084-2.31-2.11-2.31C20.2 1.4 12 1.4 12 1.4s-8.2 0-9.646.224c-1.026 0-1.793 1-2.11 2.31A9.23 9.23 0 0 0 0 6.124v11.752a9.23 9.23 0 0 0 .24 2.19c.317 1.31 1.084 2.31 2.11 2.31C3.8 22.6 12 22.6 12 22.6s8.2 0 9.644-.224c1.026 0 1.793-1 2.11-2.31a9.23 9.23 0 0 0 .24-2.19V6.124zM9.6 15.6V8.4l6.4 3.6-6.4 3.6z"/></svg>
+          Apple Music
+        </a>
+        <a href="#" class="stream-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#FF6600"><path d="M1.543 11.748C.612 11.748 0 12.32 0 13.195c0 .876.612 1.448 1.543 1.448.93 0 1.542-.572 1.542-1.448 0-.876-.611-1.447-1.542-1.447zm0 2.32c-.494 0-.827-.351-.827-.872 0-.522.333-.872.827-.872.493 0 .826.35.826.872 0 .521-.333.871-.826.871zm13.455-2.32c-.93 0-1.542.572-1.542 1.447 0 .876.611 1.448 1.542 1.448.93 0 1.543-.572 1.543-1.448 0-.875-.612-1.447-1.543-1.447zm0 2.32c-.494 0-.827-.351-.827-.872 0-.522.333-.872.827-.872.494 0 .826.35.826.872 0 .521-.332.871-.826.871zM12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0z"/></svg>
+          TikTok
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- All songs -->
+  <div class="music-grid reveal">
+    <div class="song-card">
+      <div class="song-cover" style="background:linear-gradient(135deg,#0a0a14,#1a1408)">
+        <img src="monopol_cover.png" alt="Monopol" onerror="this.style.display='none'">
+        <div class="song-cover-overlay"></div>
+        <div class="song-play">
+          <div class="play-icon"><svg width="14" height="14" viewBox="0 0 14 14"><polygon points="3,1 13,7 3,13"/></svg></div>
+        </div>
+        <span class="song-new">New</span>
+      </div>
+      <p class="song-title">Monopol</p>
+      <p class="song-meta">Afro Trap · 2026</p>
+    </div>
+    <div class="song-card">
+      <div class="song-cover" style="background:linear-gradient(135deg,#140808,#0a0a14)">
+        <div class="song-cover-overlay"></div>
+        <div class="song-play">
+          <div class="play-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="var(--gold)"><polygon points="3,1 13,7 3,13"/></svg></div>
+        </div>
+      </div>
+      <p class="song-title">Gazi n'Fundo</p>
+      <p class="song-meta">Trap · 2026</p>
+    </div>
+    <div class="song-card">
+      <div class="song-cover" style="background:linear-gradient(135deg,#0d1408,#14080a)">
+        <div class="song-cover-overlay"></div>
+        <div class="song-play">
+          <div class="play-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="var(--gold)"><polygon points="3,1 13,7 3,13"/></svg></div>
+        </div>
+      </div>
+      <p class="song-title">Flakë</p>
+      <p class="song-meta">Reggaeton · 2026</p>
+    </div>
+    <div class="song-card">
+      <div class="song-cover" style="background:linear-gradient(135deg,#080a14,#14100a)">
+        <div class="song-cover-overlay"></div>
+        <div class="song-play">
+          <div class="play-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="var(--gold)"><polygon points="3,1 13,7 3,13"/></svg></div>
+        </div>
+      </div>
+      <p class="song-title">Keq Fare</p>
+      <p class="song-meta">Drill · 2026</p>
+    </div>
+    <div class="song-card">
+      <div class="song-cover" style="background:linear-gradient(135deg,#0a1414,#080814)">
+        <div class="song-cover-overlay"></div>
+        <div class="song-play">
+          <div class="play-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="var(--gold)"><polygon points="3,1 13,7 3,13"/></svg></div>
+        </div>
+      </div>
+      <p class="song-title">U Bo Nami</p>
+      <p class="song-meta">EDM Trap · 2026</p>
+    </div>
+  </div>
+</section>
+
+<!-- BIO -->
+<section id="bio" style="background:linear-gradient(180deg, transparent, rgba(200,168,75,0.02), transparent)">
+  <p class="section-label reveal">Bio</p>
+  <div class="bio-section">
+    <div class="bio-left reveal">
+      <div class="bio-name-large">Dr<br>Manima</div>
+    </div>
+    <div class="bio-right reveal">
+      <p class="bio-text">
+        <strong>Dr Manima</strong> është një projekt muzikor që bashkon tingujt e Albanisë me ritmet moderne të botës — Afro Trap, Reggaeton, Deep House dhe Drill.
+      </p>
+      <p class="bio-text">
+        I lindur nga dashuria për muzikën albaneze dhe kultura e diasporës, Dr Manima krijon këngë për nata të gjata, rrugë të hapura dhe momente që nuk harrohen.
+      </p>
+      <p class="bio-text">
+        <strong>Muzika e parë.</strong> Historia fillon tani.
+      </p>
+      <div class="bio-stats">
+        <div>
+          <span class="stat-num">5</span>
+          <span class="stat-label">Këngë</span>
+        </div>
+        <div>
+          <span class="stat-num">1</span>
+          <span class="stat-label">Single</span>
+        </div>
+        <div>
+          <span class="stat-num">2026</span>
+          <span class="stat-label">Debut</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONNECT -->
+<section id="connect">
+  <p class="section-label reveal">Connect</p>
+  <div class="connect-grid reveal">
+    <a href="https://distrokid.com/hyperfollow/drmanima/monopol" target="_blank" class="connect-item">
+      <div class="connect-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--gold-dim)"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
+      </div>
+      Spotify
+    </a>
+    <a href="#" class="connect-item">
+      <div class="connect-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--gold-dim)"><path d="M23.495 6.205a3.007 3.007 0 0 0-2.088-2.088c-1.87-.501-9.396-.501-9.396-.501s-7.507-.01-9.396.501A3.007 3.007 0 0 0 .527 6.205a31.247 31.247 0 0 0-.522 5.805 31.247 31.247 0 0 0 .522 5.783 3.007 3.007 0 0 0 2.088 2.088c1.868.502 9.396.502 9.396.502s7.506 0 9.396-.502a3.007 3.007 0 0 0 2.088-2.088 31.247 31.247 0 0 0 .5-5.783 31.247 31.247 0 0 0-.5-5.805zM9.609 15.601V8.408l6.264 3.602z"/></svg>
+      </div>
+      YouTube
+    </a>
+    <a href="#" class="connect-item">
+      <div class="connect-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--gold-dim)"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+      </div>
+      TikTok
+    </a>
+    <a href="#" class="connect-item">
+      <div class="connect-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--gold-dim)"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
+      </div>
+      Instagram
+    </a>
+  </div>
+</section>
+
+<footer>
+  <p class="footer-name">Dr Manima</p>
+  <p class="footer-copy">© 2026 Dr Manima · Albanian Music</p>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    setTimeout(() => {
+      ring.style.left = e.clientX + 'px';
+      ring.style.top = e.clientY + 'px';
+    }, 80);
+  });
+
+  // Particles
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `
+      left: ${Math.random() * 100}%;
+      bottom: ${Math.random() * 40}%;
+      --dur: ${4 + Math.random() * 6}s;
+      --delay: ${Math.random() * 8}s;
+      --opacity: ${0.2 + Math.random() * 0.5};
+      width: ${1 + Math.random() * 2}px;
+      height: ${1 + Math.random() * 2}px;
+    `;
+    container.appendChild(p);
+  }
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 100);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
