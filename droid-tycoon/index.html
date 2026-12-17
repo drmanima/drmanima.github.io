@@ -216,7 +216,7 @@
   .ing b{color:var(--gold)}
   .fwarn{margin-top:8px;font-size:10px;color:var(--red);line-height:1.4}
   .frare{font-family:var(--fdisp);font-size:11px;font-weight:800;letter-spacing:1px;margin:14px 0 8px}
-  .frare.r1{color:#5BC0F8} .frare.r2{color:#C77DFF} .frare.r3{color:#F5B942} .frare.r4{color:#FF4FD8}
+  .frare.r0{color:#AAB9CC} .frare.r1{color:#5BC0F8} .frare.r2{color:#C77DFF} .frare.r3{color:#F5B942} .frare.r4{color:#FF4FD8}
 
   /* UX / Accessibility */
   button,input,select{touch-action:manipulation}
@@ -555,7 +555,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <section class="glass" id="stRank" aria-label="Stärkster Droide"></section>
 <section class="glass" aria-labelledby="stNowH"><h2 id="stNowH">Jetzt im Spiel</h2><div class="ev" id="stNow"></div></section>
 <section class="glass" aria-labelledby="stNextH"><h2 id="stNextH">Als Nächstes</h2><ul class="nextl" id="stNext"></ul></section>
-<section class="glass" aria-labelledby="stPatchH"><h2 id="stPatchH">Neu in Patch 1.42</h2><p>Rebirth bis Stufe 50, Winter-Adventskalender bis 3. Januar, B2-EMO-Winter-Event und Auto Roll im Nova-Shop. Die Stufen 41 bis 50 ergänze ich, sobald es belastbare Anforderungen gibt.</p>
+<section class="glass" aria-labelledby="stPatchH"><h2 id="stPatchH">Neu in Patch 1.42</h2><p>Rebirth bis Stufe 50 mit Kyber-Farben ab RB43 (Blau, Lila, Gelb), Winter-Adventskalender bis 3. Januar, B2-EMO-Winter-Event und Auto Roll im Nova-Shop. RB41 bis 50 sind im Tracker.</p>
 <button class="act ghost" type="button" data-go="Mehr" data-sub="News">Alle Patchnotes</button></section>
 </section>
 <section class="tabpane" data-pane="MehrNav"><div class="seg" role="group" aria-label="Bereich wählen">
@@ -586,7 +586,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 
 
-<section class="tabpane" data-pane="Rebirth"><div class="lbl">PFAD</div><div class="paths" id="paths"></div><div class="hint">Alle 6 Pfade bis RB40 auswählbar. Pfad 6: überarbeitete Anforderungen seit v1.35.</div><div class="card">
+<section class="tabpane" data-pane="Rebirth"><div class="lbl">PFAD</div><div class="paths" id="paths"></div><div class="hint">Alle 6 Pfade bis RB50 auswählbar. Ab RB43 werden Kyber-Farben verlangt. Pfad 6: überarbeitete Anforderungen seit v1.35.</div><div class="card">
 <div class="lbl" style="margin-bottom:10px">DEIN RANG</div>
 <div class="stand">
 <div class="stepper">
@@ -650,14 +650,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <p><b>v1.42.0 (04.12.):</b> 10 neue Rebirth-Stufen, Maximum jetzt <b>RB50</b>. Winter-Adventskalender (bis 03.01.) und zweiteiliges B2-EMO-Winter-Event. Neues Nova-Upgrade „Auto Roll“ für Kyber- und Droiden-Merkmale. Eventpässe geben ihren 2×-Fortschritt jetzt rückwirkend. Fusionsdroiden leichter zu finden, bessere Performance auf schwachen Geräten. Hotfix 1.42.2: Schwere Tagesquests können fehlende Fusions-Baupläne liefern.</p>
 <p><b>v1.41.0 (26.11.):</b> Neue Kyber-Farbe <b>Gelb</b>. Kyber-Farben bei Huyang neu würfelbar, Pech-Schutz garantiert Gelb. Echo-Strike-Charge im Nova-Shop. Life Day kehrt für ein Wochenende zurück (28.–29.11.). Hotfix 1.41.3 (29.11.): kein Nova-Limit mehr im Life-Day-Event, Echo-Charge-Sound nicht mehr global.</p>
 <p><b>v1.40:</b> Life-Day-Event, doppelte Boosts, 11 neue Fusionsdroiden.</p>
-<p>⚠ <b>RB41–50</b> sind im Tracker noch nicht enthalten – die neuen Anforderungen werden erst nach belastbarer Quelle ergänzt. Huyang-Quoten im Droiden-Tab gelten nur für Grün/Blau/Lila.</p>
+<p>✓ <b>RB41–50</b> sind für alle 6 Pfade enthalten (Droid Tycoon Helper, Spielversion 1.42, geprüft 16.12.2026). Ab RB43 verlangt das Spiel Kyber-Farben: Blau, Lila, Gelb. Eine höhere Farbe zählt für eine niedrigere, ein Scourge-Droide zählt nicht für eine Farbe. Kyber-Droiden zählen erst, wenn sie aktiviert sind. Huyang-Quoten im Droiden-Tab gelten nur für Grün/Blau/Lila.</p>
 <div class="srcs"><a href="https://happygamer.com/droid-tycoon-v1-42-0-patch-notes-rebirth-50-192627/">v1.42 ↗</a><a href="https://droidex.dubtrackr.win/updates/droid-tycoon-v1-41/">v1.41 ↗</a><a href="https://x.com/FoadZone/status/2128893341417001240">FOAD-Patchnotes ↗</a></div></section>
 <section class="live" style="border-color:var(--border);background:var(--panel2)"><div class="livehead"><span class="livever" style="color:var(--cyan)">○ v1.39.0</span><span class="livecheck">14.11.2026</span></div>
 <p><b>Echo Strike:</b> Zusätzliche Spitzhackentreffer im Depot und Fusionstank nach 0,2 Sekunden. Jeder weitere Echo-Treffer hat die halbe vorherige Chance. Echos können einzeln kritisch treffen.</p>
 <p><b>v1.38:</b> Droidenhandel, Fusionen erfüllen Rebirth-Anforderungen ihrer Zutaten, neue Nova-Upgrades. Merkmale lassen sich seit v1.38.3 sperren; BB-8-Bonus repariert.</p>
 <div class="srcs"><a href="https://droidex.dubtrackr.win/updates/droid-tycoon-v1-39/">v1.39 ↗</a><a href="https://droidex.dubtrackr.win/updates/droid-tycoon-v1-38/">v1.38 ↗</a></div></section><div class="tipbox"><b>PFAD 6:</b> Alle 40 Stufen nach den aktualisierten Anforderungen von v1.35 integriert. Quelle: Droidex v1.35, Stand 02.11.2026.</div><footer>
-    Höhere Varianten erfüllen niedrigere mit: Standard → Gold → Diamant → Regenbogen → Beskar → Galaktisch → Stellar → Kyber → Scourge.<br/>
-    Tracker-Daten: RB1–40 (Pfade 1–6) · Kyber · Scourge · Nova-Rebirth-Werte · Patchstand v1.42 geprüft 11.12.2026 (RB41–50 folgen).<br/>
+    Höhere Varianten erfüllen niedrigere mit: Standard → Gold → Diamant → Regenbogen → Beskar → Galaktisch → Stellar → Kyber (Grün) → Blau → Lila → Gelb. Scourge zählt für jede Variante bis Kyber, aber nicht für eine Kyber-Farbe.<br/>
+    Tracker-Daten: RB1–50 (Pfade 1–6) · Kyber-Farben · 28 Fusionen · Scourge · Nova-Rebirth-Werte · Patchstand v1.42, RB41–50 geprüft 16.12.2026. Super-Rebirth-Werte ab RB41 sind fortgeschrieben.<br/>
     ⚠ Rebirth-Anforderungen werden nur geändert, wenn eine belastbare Quelle neue Werte bestätigt.
   </footer><details class="card"><summary>DATENSICHERUNG</summary><p class="note">Vor einem Versionswechsel exportieren. Import ersetzt die gespeicherten Companion-Daten.</p><button class="toolbtn" id="backupOut">JSON exportieren</button><button class="toolbtn" id="backupIn">JSON importieren</button><input accept="application/json,.json" hidden="" id="backupFile" type="file"/><p id="backupStatus" role="status"></p></details><div class="note">Grundseltenheiten: Droid Tycoon Helper / Droidex, Stand 12.11.2026. Sterne sind eine Companion-Kennzeichnung.</div></section></div>
 <nav class="dock" aria-label="Hauptnavigation"><div class="bar">
@@ -678,10 +678,13 @@ const TIER = {
   Galaktisch: {l:"GALAKTISCH", fg:"#B47CFF", bg:"rgba(180,124,255,.16)", bd:"#7140A8"},
   Stellar:    {l:"STELLAR",    fg:"#FFD700", bg:"rgba(255,215,0,.16)",   bd:"#9A7B00"},
   Kyber:      {l:"KYBER",      fg:"#8EF7FF", bg:"rgba(90,220,255,.18)",   bd:"#39AFC9"},
+  KyberBlau:  {l:"KYBER BLAU", fg:"#8DB8FF", bg:"rgba(70,130,255,.20)",  bd:"#4672D8"},
+  KyberLila:  {l:"KYBER LILA", fg:"#DDA4FF", bg:"rgba(165,85,255,.20)",  bd:"#8E52D6"},
+  KyberGelb:  {l:"KYBER GELB", fg:"#FFE36E", bg:"rgba(255,215,70,.17)",  bd:"#B89C25"},
   Scourge:    {l:"SCOURGE",    fg:"#F09AFF", bg:"rgba(213,79,208,.18)", bd:"#A142AD"},
 };
-const TKEYS = ["Basis","Gold","Diamant","Regenbogen","Beskar","Galaktisch","Stellar","Kyber","Scourge"];
-const TRANK = {Basis:0,Gold:1,Diamant:2,Regenbogen:3,Beskar:4,Galaktisch:5,Stellar:6,Kyber:7,Scourge:8};
+const TKEYS = ["Basis","Gold","Diamant","Regenbogen","Beskar","Galaktisch","Stellar","Kyber","KyberBlau","KyberLila","KyberGelb","Scourge"];
+const TRANK = {Basis:0,Gold:1,Diamant:2,Regenbogen:3,Beskar:4,Galaktisch:5,Stellar:6,Kyber:7,Scourge:8,KyberBlau:9,KyberLila:10,KyberGelb:11};
 const T = t => TIER[t] || TIER.Basis;
 const chipCss = t => { const c=T(t); return `color:${c.fg};background:${c.bg};border:1px solid ${c.bd};`; };
 const d = (n,t) => ({n,t});
@@ -728,6 +731,16 @@ const CYCLES = {
     {lvl:38,cr:"4,5 Qa",d:[d("R2","Kyber"),d("R6","Kyber"),d("BB9","Kyber")]},
     {lvl:39,cr:"8 Qa",d:[d("R7","Kyber"),d("Proto-Roller","Kyber"),d("IG","Kyber")]},
     {lvl:40,cr:"15 Qa",d:[d("Snow Mouse","Kyber"),d("DRFT-R","Kyber"),d("Cyclens","Kyber")]},
+    {lvl:41,cr:"25 Qa",d:[d("SEN-TRI","Galaktisch"),d("SKM-MR","Stellar"),d("TDA","Kyber")]},
+    {lvl:42,cr:"42 Qa",d:[d("HV-EE","Stellar"),d("PLNK","Kyber"),d("LNG-Shot","Kyber")]},
+    {lvl:43,cr:"70 Qa",d:[d("ARM-CORE","Stellar"),d("Gunrunner","Kyber"),d("ECG","KyberBlau")]},
+    {lvl:44,cr:"115 Qa",d:[d("FUS-3","Kyber"),d("EGL","KyberBlau"),d("LEP","KyberBlau")]},
+    {lvl:45,cr:"190 Qa",d:[d("SRV-O","Stellar"),d("B2 Heavy","KyberBlau"),d("HAUL-R","KyberLila")]},
+    {lvl:46,cr:"310 Qa",d:[d("RO-TOR","Kyber"),d("PZ","KyberBlau"),d("MPH","KyberLila")]},
+    {lvl:47,cr:"500 Qa",d:[d("BI-Bit","KyberBlau"),d("Tri-TEK","KyberLila"),d("Strike-ORB","KyberLila")]},
+    {lvl:48,cr:"800 Qa",d:[d("STRD-3","KyberBlau"),d("UTIL-TEC","KyberLila"),d("SEN-TRI","KyberGelb")]},
+    {lvl:49,cr:"1,3 Qi",d:[d("OPT-AR","KyberLila"),d("B2 Super","KyberLila"),d("TRAK-R","KyberGelb")]},
+    {lvl:50,cr:"2,1 Qi",d:[d("N-UL","KyberLila"),d("RIC-1200","KyberGelb"),d("JO9-4MN","KyberGelb")]}
   ],
   2:[
     {lvl:1,cr:"10k",d:[d("ID10","Basis"),d("Mouse","Basis"),d("Gonk","Basis")]},
@@ -770,6 +783,16 @@ const CYCLES = {
     {lvl:38,cr:"4,5 Qa",d:[d("B2 Super","Kyber"),d("B2 Heavy","Kyber"),d("B2-RP","Kyber")]},
     {lvl:39,cr:"8 Qa",d:[d("Mecha-Droid","Kyber"),d("Cyclo-Grav","Kyber"),d("KX","Kyber")]},
     {lvl:40,cr:"15 Qa",d:[d("RIC","Kyber"),d("Loadlifter","Kyber"),d("LEP","Kyber")]},
+    {lvl:41,cr:"25 Qa",d:[d("X-ONK","Galaktisch"),d("LNG-Shot","Stellar"),d("LOM","Kyber")]},
+    {lvl:42,cr:"42 Qa",d:[d("QIK-BIT","Stellar"),d("JO9-4MN","Kyber"),d("EGL","Kyber")]},
+    {lvl:43,cr:"70 Qa",d:[d("OPT-AR","Stellar"),d("BB","Kyber"),d("LNG-Shot","KyberBlau")]},
+    {lvl:44,cr:"115 Qa",d:[d("BI-Bit","Kyber"),d("SEN-TRI","KyberBlau"),d("KT","KyberBlau")]},
+    {lvl:45,cr:"190 Qa",d:[d("LOW-MO","Stellar"),d("PLNK","KyberBlau"),d("Cyclens","KyberLila")]},
+    {lvl:46,cr:"310 Qa",d:[d("KL-NK","Kyber"),d("HAUL-R","KyberBlau"),d("ECG","KyberLila")]},
+    {lvl:47,cr:"500 Qa",d:[d("N-UL","KyberBlau"),d("MO-Trak","KyberLila"),d("RIC-1200","KyberLila")]},
+    {lvl:48,cr:"800 Qa",d:[d("AX-L","KyberBlau"),d("Groundmech","KyberLila"),d("IG","KyberGelb")]},
+    {lvl:49,cr:"1,3 Qi",d:[d("STRD-3","KyberLila"),d("Opti-Pod","KyberLila"),d("B1 Heavy","KyberGelb")]},
+    {lvl:50,cr:"2,1 Qi",d:[d("RO-TOR","KyberLila"),d("UTIL-TEC","KyberGelb"),d("MPH","KyberGelb")]}
   ],
   3:[
     {lvl:1,cr:"10k",d:[d("Mouse","Basis"),d("Pit","Basis"),d("Gonk","Basis")]},
@@ -812,6 +835,16 @@ const CYCLES = {
     {lvl:38,cr:"4,5 Qa",d:[d("HAUL-R","Kyber"),d("LNG-Shot","Kyber"),d("Opti-STRK","Kyber")]},
     {lvl:39,cr:"8 Qa",d:[d("Mono-WLKR","Kyber"),d("BB9","Kyber"),d("RIC-1200","Kyber")]},
     {lvl:40,cr:"15 Qa",d:[d("MO-Trak","Kyber"),d("Tri-TEK","Kyber"),d("IG","Kyber")]},
+    {lvl:41,cr:"25 Qa",d:[d("AXI-POD","Galaktisch"),d("SEN-TRI","Stellar"),d("TDA","Kyber")]},
+    {lvl:42,cr:"42 Qa",d:[d("STRD-3","Stellar"),d("R6","Kyber"),d("LO","Kyber")]},
+    {lvl:43,cr:"70 Qa",d:[d("SCRP-R","Stellar"),d("B1 Heavy","Kyber"),d("JO9-4MN","KyberBlau")]},
+    {lvl:44,cr:"115 Qa",d:[d("SRV-O","Kyber"),d("MPH","KyberBlau"),d("Opti-Pod","KyberBlau")]},
+    {lvl:45,cr:"190 Qa",d:[d("FUS-3","Stellar"),d("EGL","KyberBlau"),d("Gunrunner","KyberLila")]},
+    {lvl:46,cr:"310 Qa",d:[d("ORB-XL","Kyber"),d("KT","KyberBlau"),d("R2","KyberLila")]},
+    {lvl:47,cr:"500 Qa",d:[d("RIV-3T","KyberBlau"),d("Snow Mouse","KyberLila"),d("Cyclens","KyberLila")]},
+    {lvl:48,cr:"800 Qa",d:[d("MO-TRO","KyberBlau"),d("PLNK","KyberLila"),d("PZ","KyberGelb")]},
+    {lvl:49,cr:"1,3 Qi",d:[d("LOW-MO","KyberLila"),d("ORB-Walker","KyberLila"),d("ECG","KyberGelb")]},
+    {lvl:50,cr:"2,1 Qi",d:[d("HV-EE","KyberLila"),d("KX","KyberGelb"),d("BB","KyberGelb")]}
   ],
   4:[
     {lvl:1,cr:"10k",d:[d("ID10","Basis"),d("Pit","Basis"),d("DRK-1 Probe","Basis")]},
@@ -854,6 +887,16 @@ const CYCLES = {
     {lvl:38,cr:"4,5 Qa",d:[d("B1 Heavy","Kyber"),d("Groundmech","Kyber"),d("R7","Kyber")]},
     {lvl:39,cr:"8 Qa",d:[d("Proto-Roller","Kyber"),d("B2-RP","Kyber"),d("Snow Mouse","Kyber")]},
     {lvl:40,cr:"15 Qa",d:[d("DRFT-R","Kyber"),d("Cyclens","Kyber"),d("KX","Kyber")]},
+    {lvl:41,cr:"25 Qa",d:[d("LUG-G","Galaktisch"),d("PZ","Stellar"),d("LNG-Shot","Kyber")]},
+    {lvl:42,cr:"42 Qa",d:[d("ORB-XL","Stellar"),d("ORB-Walker","Kyber"),d("UTIL-TEC","Kyber")]},
+    {lvl:43,cr:"70 Qa",d:[d("TOR-Q","Stellar"),d("RIC","Kyber"),d("PLNK","KyberBlau")]},
+    {lvl:44,cr:"115 Qa",d:[d("SCRP-R","Kyber"),d("ECG","KyberBlau"),d("LO","KyberBlau")]},
+    {lvl:45,cr:"190 Qa",d:[d("AXI-POD","Stellar"),d("BB","KyberBlau"),d("JO9-4MN","KyberLila")]},
+    {lvl:46,cr:"310 Qa",d:[d("MO-TRO","Kyber"),d("R6","KyberBlau"),d("AMP Walker","KyberLila")]},
+    {lvl:47,cr:"500 Qa",d:[d("X-ONK","KyberBlau"),d("EGL","KyberLila"),d("MPH","KyberLila")]},
+    {lvl:48,cr:"800 Qa",d:[d("BI-Bit","KyberBlau"),d("R2","KyberLila"),d("KT","KyberGelb")]},
+    {lvl:49,cr:"1,3 Qi",d:[d("SRV-O","KyberLila"),d("TDA","KyberLila"),d("HAUL-R","KyberGelb")]},
+    {lvl:50,cr:"2,1 Qi",d:[d("SKM-MR","KyberLila"),d("Loadlifter","KyberGelb"),d("Strike-ORB","KyberGelb")]}
   ],
   5:[
     {lvl:1,cr:"10k",d:[d("ID10","Basis"),d("Mouse","Basis"),d("Gonk","Basis")]},
@@ -896,6 +939,16 @@ const CYCLES = {
     {lvl:38,cr:"4,5 Qa",d:[d("LO","Kyber"),d("TRAK-R","Kyber"),d("Mecha-Droid","Kyber")]},
     {lvl:39,cr:"8 Qa",d:[d("Cyclo-Grav","Kyber"),d("Opti-STRK","Kyber"),d("RIC","Kyber")]},
     {lvl:40,cr:"15 Qa",d:[d("Loadlifter","Kyber"),d("LEP","Kyber"),d("RIC-1200","Kyber")]},
+    {lvl:41,cr:"25 Qa",d:[d("RO-TOR","Galaktisch"),d("Opti-Pod","Stellar"),d("ECG","Kyber")]},
+    {lvl:42,cr:"42 Qa",d:[d("N-UL","Stellar"),d("KT","Kyber"),d("MPH","Kyber")]},
+    {lvl:43,cr:"70 Qa",d:[d("LOW-MO","Stellar"),d("ORB-Walker","Kyber"),d("KX","KyberBlau")]},
+    {lvl:44,cr:"115 Qa",d:[d("LUG-G","Kyber"),d("PZ","KyberBlau"),d("B1 Heavy","KyberBlau")]},
+    {lvl:45,cr:"190 Qa",d:[d("SCRP-R","Stellar"),d("SEN-TRI","KyberBlau"),d("Gunrunner","KyberLila")]},
+    {lvl:46,cr:"310 Qa",d:[d("QIK-BIT","Kyber"),d("LOM","KyberBlau"),d("Opti-Pod","KyberLila")]},
+    {lvl:47,cr:"500 Qa",d:[d("ARM-CORE","KyberBlau"),d("DRFT-R","KyberLila"),d("JO9-4MN","KyberLila")]},
+    {lvl:48,cr:"800 Qa",d:[d("AXI-POD","KyberBlau"),d("Mono-WLKR","KyberLila"),d("AMP Walker","KyberGelb")]},
+    {lvl:49,cr:"1,3 Qi",d:[d("ORB-XL","KyberLila"),d("LNG-Shot","KyberLila"),d("PLNK","KyberGelb")]},
+    {lvl:50,cr:"2,1 Qi",d:[d("TOR-Q","KyberLila"),d("EGL","KyberGelb"),d("Snow Mouse","KyberGelb")]}
   ],
   6:[
     {lvl:1,cr:"10k",d:[d("GONK","Basis"),d("MOUSE","Basis"),d("ID10","Basis")]},
@@ -937,7 +990,17 @@ const CYCLES = {
     {lvl:37,cr:"2,5 Qa",d:[d("EGL","Kyber"),d("R2","Kyber"),d("B2 SUPER","Kyber")]},
     {lvl:38,cr:"4,5 Qa",d:[d("KT","Kyber"),d("MPH","Kyber"),d("SNOW MOUSE","Kyber")]},
     {lvl:39,cr:"8 Qa",d:[d("JO9-4MN","Kyber"),d("CYCLO-GRAV","Kyber"),d("TRI-TEK","Kyber")]},
-    {lvl:40,cr:"15 Qa",d:[d("PLNK","Kyber"),d("ECG","Kyber"),d("DRFT-R","Kyber")]}
+    {lvl:40,cr:"15 Qa",d:[d("PLNK","Kyber"),d("ECG","Kyber"),d("DRFT-R","Kyber")]},
+    {lvl:41,cr:"25 Qa",d:[d("MO-TRO","Galaktisch"),d("BB","Stellar"),d("B1 Heavy","Kyber")]},
+    {lvl:42,cr:"42 Qa",d:[d("AX-L","Stellar"),d("HAUL-R","Kyber"),d("TDA","Kyber")]},
+    {lvl:43,cr:"70 Qa",d:[d("RIV-3T","Stellar"),d("SEN-TRI","Kyber"),d("Opti-Pod","KyberBlau")]},
+    {lvl:44,cr:"115 Qa",d:[d("OPT-AR","Kyber"),d("RIC-1200","KyberBlau"),d("UTIL-TEC","KyberBlau")]},
+    {lvl:45,cr:"190 Qa",d:[d("SKM-MR","Stellar"),d("R6","KyberBlau"),d("KX","KyberLila")]},
+    {lvl:46,cr:"310 Qa",d:[d("TOR-Q","Kyber"),d("RIC","KyberBlau"),d("ORB-Walker","KyberLila")]},
+    {lvl:47,cr:"500 Qa",d:[d("HV-EE","KyberBlau"),d("LNG-Shot","KyberLila"),d("Loadlifter","KyberLila")]},
+    {lvl:48,cr:"800 Qa",d:[d("ARM-CORE","KyberBlau"),d("LEP","KyberLila"),d("LO","KyberGelb")]},
+    {lvl:49,cr:"1,3 Qi",d:[d("QIK-BIT","KyberLila"),d("Gunrunner","KyberLila"),d("B2 Heavy","KyberGelb")]},
+    {lvl:50,cr:"2,1 Qi",d:[d("FUS-3","KyberLila"),d("LOM","KyberGelb"),d("Opti-STRK","KyberGelb")]}
   ],
 };
 
@@ -956,6 +1019,7 @@ const REWARDS = {
   36:{nova:407,cr:814,xp:4070}, 37:{nova:436,cr:872,xp:4360},
   38:{nova:466,cr:932,xp:4660}, 39:{nova:497,cr:994,xp:4970},
   40:{nova:529,cr:1058,xp:5290},
+  41:{nova:562,cr:1124,xp:5620,est:1}, 42:{nova:596,cr:1192,xp:5960,est:1}, 43:{nova:631,cr:1262,xp:6310,est:1}, 44:{nova:667,cr:1334,xp:6670,est:1}, 45:{nova:704,cr:1408,xp:7040,est:1}, 46:{nova:742,cr:1484,xp:7420,est:1}, 47:{nova:781,cr:1562,xp:7810,est:1}, 48:{nova:821,cr:1642,xp:8210,est:1}, 49:{nova:862,cr:1724,xp:8620,est:1}, 50:{nova:904,cr:1808,xp:9040,est:1},
 };
 
 // Nova-Kristalle bei NORMALEN Rebirths (seit v1.30). Key = neu erreichter RB.
@@ -981,10 +1045,12 @@ const UNLOCKS = {
   36:"+320% Credit-Multi", 37:"+340% Credit-Multi · +10% Offline",
   38:"+360% Credit-Multi · +15% Krit-Wert", 39:"+380% Credit-Multi · +1h Offline",
   40:"+400% Credit-Multi · +20% Krit-Wert",
+  50:"Basislack",
 };
 
 const PHASES = [[1,5,"Start"],[6,10,"Aufbau"],[11,15,"Legendäre"],[16,20,"Regenbogen"],
-                [21,25,"Beskar"],[26,30,"Galaktisch"],[31,35,"Stellar"],[36,40,"Kyber"]];
+                [21,25,"Beskar"],[26,30,"Galaktisch"],[31,35,"Stellar"],[36,40,"Kyber"],
+                [41,45,"Kyber-Farben"],[46,50,"Finale"]];
 
 // ===== Zustand =====
 const KEY = "dtt_v5";
@@ -997,6 +1063,7 @@ const norm = s => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g,"");
 
 const RAR_GROUPS = [["Gewöhnlich", "Gonk|Mouse|Pit|CB|R3|R5|R8|B1 Battle|DRK-1 Probe|ID10|Imperial Probe"], ["Selten", "ARG|B-U4D|Bal-Core|BDX Explorer|EG-58|ROLL-R|Senate Hovercam|WHL-EX|2BB|A-LT|R4|R9|ZRO-TEC|B1 Security|BTL-R|HOV-R|NAV-EX|VECT-Arm|SA-5"], ["Episch", "AMP Walker|EGL|Groundmech|Gunrunner|KT|LO|N-UL|Opti-Pod|SEN-TRI|BB|MPH|ORB-Walker|R2|R6|SCRP-R|TRAK-R|Util-Tec|Ulti-Tech|ARM-CORE|B1 Heavy|B2 Heavy|B2 Super|Haul-R|LNG-Shot|OPT-AR|Strike-Orb|LOM"], ["Legendär", "FUS-3|JO9-4MN|Mecha-Droid|Mono-WLKR|PLNK|Proto-Roller|RO-TOR|BB9|QIK-BIT|R7|B2-RP|Cyclo-Grav|Opti-STRK|ORB-XL|PZ"], ["Mythisch", "LEP|Loadlifter|LOW-MO|LUG-G|RIC|RIC-1200|RIV-3T|Snow Mouse|AXI-POD|AXL-POD|CYCLENS|DRFT-R|ECG|MO-TRAK|TRI-TEK|IG|KX|SRV-O|SRV-0|X-ONK|TDA"], ["Ikonisch", "D-O|DJ R-3X|BB-8|CB-23|Chopper|R2-D2|IG-11 Marshal|Mister Bones|WG-22|C-3PO|Scourge Prime"]];
 const RAR_MAP = new Map(RAR_GROUPS.flatMap(([r,n])=>n.split('|').map(x=>[norm(x),r])));
+{const R={"RIV-3T": "Mythisch", "AX-L": "Mythisch", "AXI-POD": "Mythisch", "X-ONK": "Mythisch", "LOW-MO": "Mythisch", "MO-TRO": "Mythisch", "LUG-G": "Mythisch", "SRV-O": "Mythisch", "SKM-MR": "Mythisch", "KX": "Mythisch", "Loadlifter": "Mythisch", "MO-TRAK": "Mythisch", "KL-NK": "Mythisch", "LEP": "Mythisch", "TRI-TEK": "Mythisch", "ECG": "Mythisch", "DRFT-R": "Mythisch", "IG": "Mythisch", "RIC-1200": "Mythisch", "RIC": "Mythisch", "CYCLENS": "Mythisch", "Snow Mouse": "Mythisch", "TDA": "Mythisch", "FUS-3": "Legendär", "ORB-XL": "Legendär", "QIK-BIT": "Legendär", "HV-EE": "Legendär", "RO-TOR": "Legendär", "TOR-Q": "Legendär", "Mono-WLKR": "Legendär", "Opti-STRK": "Legendär", "R7": "Legendär", "PLNK": "Legendär", "B2-RP": "Legendär", "BB9": "Legendär", "JO9-4MN": "Legendär", "Cyclo-Grav": "Legendär", "Mecha-Droid": "Legendär", "Proto-Roller": "Legendär", "PZ": "Legendär", "N-UL": "Episch", "OPT-AR": "Episch", "SCRP-R": "Episch", "ARM-CORE": "Episch", "STRD-3": "Episch", "BI-Bit": "Episch", "MPH": "Episch", "Gunrunner": "Episch", "B1 Heavy": "Episch", "AMP Walker": "Episch", "Strike-Orb": "Episch", "SEN-TRI": "Episch", "R2": "Episch", "KT": "Episch", "LNG-Shot": "Episch", "B2 Super": "Episch", "Opti-Pod": "Episch", "B2 Heavy": "Episch", "TRAK-R": "Episch", "EGL": "Episch", "R6": "Episch", "Haul-R": "Episch", "LO": "Episch", "Util-Tec (Ulti-Tech)": "Episch", "ORB-Walker": "Episch", "BB": "Episch", "Groundmech": "Episch", "LOM": "Episch", "BTL-R": "Selten", "WHL-EX": "Selten", "ZRO-TEC": "Selten", "EG-58": "Selten", "B1 Security": "Selten", "HOV-R": "Selten", "B-U4D": "Selten", "R9": "Selten", "R4": "Selten", "Senate Hovercam": "Selten", "ARG": "Selten", "A-LT": "Selten", "ROLL-R": "Selten", "VECT-Arm": "Selten", "Bal-Core": "Selten", "NAV-EX": "Selten", "LFT-3R": "Gewöhnlich", "2BB": "Selten", "Quad Sentry": "Gewöhnlich", "ION Probe": "Gewöhnlich", "BDX Explorer": "Selten", "SA-5": "Selten", "Imperial Probe": "Gewöhnlich", "B1 Battle": "Gewöhnlich", "Gonk": "Gewöhnlich", "ID10": "Gewöhnlich", "R8": "Gewöhnlich", "CB": "Gewöhnlich", "DRK-1 Probe": "Gewöhnlich", "R3": "Gewöhnlich", "R5": "Gewöhnlich", "Mouse": "Gewöhnlich", "Pit": "Gewöhnlich"};for(const n in R)if(!RAR_MAP.has(norm(n)))RAR_MAP.set(norm(n),R[n]);}
 function rarityOf(n){return RAR_MAP.get(norm(n))||'Unbekannt';}
 function rarityHtml(n){const r=rarityOf(n),i=RAR_GROUPS.findIndex(x=>x[0]===r);const colors=['#aab9cc','#86b8e8','#b7a5ed','#e9c58a','#e8a3ae','#a8e9ed'];return `<span class="rarity"><span class="stars" style="--rc:${colors[i]||'#8395aa'}">${i<0?'?':i===5?'✦':'★'.repeat(i+1)}</span>${r}</span>`;}
 
@@ -1032,6 +1099,7 @@ const isOv = lvl => !!(state.ov[state.path] && state.ov[state.path][lvl]);
 // ===== Inventar =====
 const owned = name => state.inv[norm(name)] || null;
 const meets = req => { const o = owned(req.n); if(o != null && TRANK[o] >= TRANK[req.t]) return true; return FUSIONS.some(g=>g.list.some(f=>f.i.some(([n])=>norm(n)===norm(req.n)) && owned(f.o)!=null && TRANK[owned(f.o)]>=TRANK[req.t])); };
+const viaFusion = req => { const o = owned(req.n); if(o != null && TRANK[o] >= TRANK[req.t]) return null; for(const g of FUSIONS) for(const f of g.list) if(f.i.some(([n])=>norm(n)===norm(req.n)) && owned(f.o)!=null && TRANK[owned(f.o)]>=TRANK[req.t]) return f.o; return null; };
 function levelDone(r){ return r.d.length > 0 && r.d.every(meets); }
 
 // höchster Tier, den dieser Droide im ganzen Pfad je braucht
@@ -1052,7 +1120,7 @@ function levelsOf(name){
 function bumpOwn(name){
   const k = norm(name);
   if (!k) return;
-  const cur = validTier(state.inv[k]) ? TRANK[state.inv[k]] : -1;
+  const cur = validTier(state.inv[k]) ? TKEYS.indexOf(state.inv[k]) : -1;
   const next = cur + 1;
   if (next >= TKEYS.length) delete state.inv[k]; else state.inv[k] = TKEYS[next];
   save(); renderAll();
@@ -1113,6 +1181,7 @@ const STELLAR_INCOME = {
   "R7":225000,"BB9":195000,"B2RP":195600,
   "LOADLIFTER":900000,"RIC":637500,"RIC1200":725000,"KX":900000,"IG":725000
 };
+{const S={"KX": 900000, "LOADLIFTER": 900000, "MOTRAK": 900000, "LEP": 812500, "TRITEK": 812500, "ECG": 775000, "DRFTR": 725000, "IG": 725000, "RIC1200": 725000, "RIC": 637500, "CYCLENS": 550000, "SNOWMOUSE": 550000, "TDA": 500000, "MONOWLKR": 225000, "OPTISTRK": 225000, "R7": 225000, "PLNK": 210000, "B2RP": 195600, "BB9": 195000, "JO94MN": 195000, "CYCLOGRAV": 189000, "MECHADROID": 186600, "PROTOROLLER": 145800, "PZ": 135000, "MPH": 55200, "GUNRUNNER": 52800, "B1HEAVY": 48000, "AMPWALKER": 45600, "STRIKEORB": 43200, "SENTRI": 40800, "R2": 38400, "KT": 36000, "LNGSHOT": 36000, "B2SUPER": 33600, "OPTIPOD": 31200, "B2HEAVY": 28800, "TRAKR": 26400, "EGL": 24000, "R6": 24000, "HAULR": 21600, "LO": 19200, "UTILTECULTITECH": 16800, "ORBWALKER": 14400, "BB": 12000, "GROUNDMECH": 9600, "LOM": 8400, "EG58": 2240, "B1SECURITY": 2110, "HOVR": 1980, "BU4D": 1860, "R9": 1730, "R4": 1600, "SENATEHOVERCAM": 1470, "ARG": 1340, "ALT": 1150, "ROLLR": 992, "VECTARM": 864, "BALCORE": 736, "NAVEX": 576, "2BB": 544, "BDXEXPLORER": 480, "SA5": 448, "IMPERIALPROBE": 192, "B1BATTLE": 160, "GONK": 128, "ID10": 128, "R8": 128, "CB": 96, "DRK1PROBE": 96, "R3": 96, "R5": 96, "MOUSE": 64, "PIT": 64};for(const k in S)if(!(k in STELLAR_INCOME))STELLAR_INCOME[k]=S[k];}
 function parseRate(v){
   const m=String(v||'').replace('/s','').trim().match(/^([0-9.]+)\s*([KMB])?$/i); if(!m) return null;
   return +m[1]*({K:1e3,M:1e6,B:1e9}[String(m[2]||'').toUpperCase()]||1);
@@ -1153,13 +1222,18 @@ function renderInvSearch(){
     const current=uses.filter(u=>u.path===state.path && u.lvl>state.cur).sort((a,b)=>a.lvl-b.lvl);
     const fus=fusionUses(name);
     const own=owned(name);
+    const fo=fusionByOutput(name);
+    const asIng=fo?fo.i.map(([n])=>({n,u:usagesAllPaths(n).filter(u=>u.path===state.path && u.lvl>state.cur).sort((a,b)=>a.lvl-b.lvl)})):[];
+    const ingNeed=asIng.filter(x=>x.u.length);
+    const need=current.length||ingNeed.length;
     let badge, cls;
-    if(current.length){ badge='NOCH NÖTIG'; cls='need'; }
+    if(need){ badge='NOCH NÖTIG'; cls='need'; }
     else if(fus.length){ badge='FUSION MÖGLICH'; cls='other'; }
     else { badge='NICHT MEHR NÖTIG'; cls='safe'; }
-    const curtxt=current.length ? `Aktueller Pfad ${state.path}: RB ${current.map(u=>u.lvl).join(', ')} · bis ${T(current.reduce((a,b)=>TRANK[a.t]>TRANK[b.t]?a:b).t).l}` : `Aktueller Pfad ${state.path}: kein späterer Rebirth-Bedarf`;
+    const curtxt=current.length ? `Aktueller Pfad ${state.path}: RB ${current.map(u=>u.lvl).join(', ')} · bis ${T(current.reduce((a,b)=>TRANK[a.t]>TRANK[b.t]?a:b).t).l}` : (fo ? `Aktueller Pfad ${state.path}: selbst nicht gefordert` : `Aktueller Pfad ${state.path}: kein späterer Rebirth-Bedarf`);
+    const asTxt=fo?`<br><span>Zählt als:</span> ${[...new Set(fo.i.map(([n])=>n))].map(escHtml).join(', ')} <small>(gleiche Variante oder höher)</small> <button type="button" class="fusionlink" data-fusion="${escAttr(fo.o)}">Rezept</button>`+(ingNeed.length?`<br><b>Pfad ${state.path}: zählt für</b> ${ingNeed.map(x=>`${escHtml(x.n)} RB ${x.u.map(u=>u.lvl).join(', ')} · bis ${T(x.u.reduce((a,b)=>TRANK[a.t]>TRANK[b.t]?a:b).t).l}`).join(' · ')}`:''):'';
     const ftxt=fus.length ? `<br><span>Fusion:</span> ${fus.map(x=>`<button type="button" class="fusionlink" data-fusion="${escAttr(x.out)}">${x.count>1?x.count+'× Zutat → ':''}${escHtml(x.out)}</button>`).join('')}` : '';
-    return `<div class="drow ${current.length?'':'have'}"><span class="dmid"><span class="dname">${escHtml(name)}</span>${rarityHtml(name)}<div class="searchmeta">${curtxt}${ftxt}${own?'<br>Inventar: '+T(own).l:''}<div data-fusion-slot></div></div></span><span class="searchbadge ${cls}">${badge}</span></div>`;
+    return `<div class="drow ${need?'':'have'}"><span class="dmid"><span class="dname">${escHtml(name)}</span>${rarityHtml(name)}<div class="searchmeta">${curtxt}${asTxt}${ftxt}${own?'<br>Inventar: '+T(own).l:''}<div data-fusion-slot></div></div></span><span class="searchbadge ${cls}">${badge}</span></div>`;
   }).join('');
   slot.querySelectorAll('[data-fusion]').forEach(btn=>btn.onclick=()=>{
     const row=btn.closest('.drow'); const target=row.querySelector('[data-fusion-slot]');
@@ -1223,10 +1297,11 @@ function renderGoal(){
     <div style="color:var(--green);font-weight:700">Maximale Stufe erreicht 🎉</div></div>`; return; }
   const rows = next.d.map(dr => {
     const have = meets(dr);
+    const via = viaFusion(dr);
     const later = levelsOf(dr.n).filter(x => x.lvl > next.lvl);
-    const sub = later.length
+    const sub = (via ? `<span class="up">✓ erfüllt durch ${escHtml(via)}</span> · ` : "") + (later.length
       ? `<span class="up">↑ wieder RB${later.map(x=>x.lvl).join(", RB")} · bis ${T(topTier(dr.n)).l}</span>`
-      : `danach im Pfad nicht mehr nötig`;
+      : `danach im Pfad nicht mehr nötig`);
     return `<div class="drow ${have?"have":""}">
       <span class="dstat">${have?"✓":""}</span>
       <span class="dmid"><span class="dname">${escHtml(dr.n)}</span>${rarityHtml(dr.n)}<div class="dsub">${sub}</div></span>
@@ -1316,6 +1391,11 @@ function copyInv(){
 // ===== Fusionsmaschine (17 exklusive Droiden, Quelle: tycoon-tools, geprüft 13.09.2026) =====
 // i = Zutaten [Name, Anzahl]; Ergebnis-Tier = NIEDRIGSTER eingesetzter Tier
 const FUSIONS = [
+ {r:"Gewöhnlich", c:"r0", list:[
+   {o:"LFT-3R", t:"KAMPF", stellar:"576/s", buff:"", i:[["Gonk",1],["Imperial Probe",2]]},
+   {o:"Quad Sentry", t:"ASTROMECH", stellar:"544/s", buff:"", i:[["R5",2],["ID10",1]]},
+   {o:"ION Probe", t:"ARBEITER", stellar:"512/s", buff:"", i:[["Mouse",2],["ID10",1]]},
+ ]},
  {r:"Selten", c:"r1", list:[
    {o:"WHL-EX",  t:"ARBEITER",  stellar:"2.3K/s", buff:"1.4× Craft Speed", i:[["Mouse",2],["ARG",1]]},
    {o:"ZRO-TEC", t:"ASTROMECH", stellar:"2.3K/s", buff:"+7 Pickaxe", i:[["ID10",2],["2BB",1]]},
@@ -1326,12 +1406,16 @@ const FUSIONS = [
    {o:"SCRP-R",   t:"ASTROMECH", stellar:"57.6K/s", buff:"+8 Pickaxe", i:[["Gonk",1],["Groundmech",1],["R6",1]]},
    {o:"ARM-CORE", t:"KAMPF",     stellar:"55.2K/s", buff:"+240 Max HP", i:[["ARG",2],["B2 Heavy",1]]},
    {o:"OPT-AR",   t:"KAMPF",     stellar:"57.6K/s", buff:"+240 Max HP", i:[["R2",2],["B2 Super",1]]},
+   {o:"STRD-3", t:"ARBEITER", stellar:"80K/s", buff:"", i:[["MPH",1],["Senate Hovercam",2]]},
+   {o:"BI-Bit", t:"ASTROMECH", stellar:"76.8K/s", buff:"", i:[["EGL",1],["R9",2]]},
  ]},
  {r:"Legendär", c:"r3", list:[
    {o:"RO-TOR",  t:"ARBEITER",  stellar:"225K/s", buff:"1.8× Craft Speed", i:[["BB9",1],["Pit",1],["B1 Battle",1]]},
    {o:"FUS-3",   t:"ARBEITER",  stellar:"240K/s", buff:"1.8× Craft Speed", i:[["R7",1],["B-U4D",2]]},
    {o:"ORB-XL",  t:"KAMPF",     stellar:"240K/s", buff:"+260 Max HP", i:[["CB",1],["Gunrunner",1],["B2-RP",1]]},
    {o:"QIK-BIT", t:"ASTROMECH", stellar:"240K/s", buff:"+9 Pickaxe", i:[["Groundmech",2],["BB9",1]]},
+   {o:"HV-EE", t:"ASTROMECH", stellar:"337.5K/s", buff:"", i:[["JO9-4MN",1],["BB9",2]]},
+   {o:"TOR-Q", t:"KAMPF", stellar:"324K/s", buff:"", i:[["B2-RP",1],["KT",2]]},
  ]},
  {r:"Mythisch", c:"r4", list:[
    {o:"RIV-3T",  t:"ARBEITER",  stellar:"1.05M/s", buff:"2.0× Craft Speed", i:[["KX",1],["IG",1],["RIC",1]]},
@@ -1340,6 +1424,10 @@ const FUSIONS = [
    {o:"SRV-O",   t:"KAMPF",     stellar:"950K/s", buff:"+280 Max HP", i:[["B1 Heavy",2],["RIC-1200",1]]},
    {o:"AXI-POD", t:"ASTROMECH", stellar:"1M/s", buff:"+10 Pickaxe", i:[["BDX Explorer",1],["R7",1],["RIC",1]]},
    {o:"LOW-MO",  t:"ARBEITER",  stellar:"975K/s", buff:"2.0× Craft Speed", i:[["A-LT",2],["Loadlifter",1]]},
+   {o:"AX-L", t:"KAMPF", stellar:"1.5M/s", buff:"", i:[["IG",2],["MPH",1]]},
+   {o:"MO-TRO", t:"ASTROMECH", stellar:"1.46M/s", buff:"", i:[["ECG",1],["A-LT",2]]},
+   {o:"SKM-MR", t:"ASTROMECH", stellar:"1.39M/s", buff:"", i:[["Snow Mouse",1],["A-LT",2]]},
+   {o:"KL-NK", t:"PROTOKOLL", stellar:"875K/s", buff:"", i:[["RIC",1],["PZ",2]]},
  ]},
 ]
 
@@ -1347,7 +1435,7 @@ const FUSIONS = [
 function stillNeeded(name){ return levelsOf(name).filter(x => x.lvl > state.cur); }
 
 function renderFusion(){
-  $("futitle").textContent = "FUSIONSMASCHINE · 17 REZEPTE";
+  $("futitle").textContent = "FUSIONSMASCHINE · " + FUSIONS.reduce((a,g)=>a+g.list.length,0) + " REZEPTE";
   $("fucaret").classList.toggle("open", state.fuOpen); $("fuhead").setAttribute("aria-expanded", String(state.fuOpen));
   if (!state.fuOpen){ $("fubody").innerHTML = ""; return; }
 
@@ -1365,7 +1453,7 @@ function renderFusion(){
         <div class="fhead"><span class="fout">${escHtml(f.o)}</span><span class="ftype">${f.t}</span></div>
         <div class="fing">${ings}</div>
         <div class="fdstellar" style="margin-top:8px;color:#FFD700;font-weight:800">★ STELLAR: ${escHtml(f.stellar)} Credits/s</div>
-        <div class="fdsub" style="margin-top:3px;color:var(--muted);font-size:10px">Begleiter: ${escHtml(f.buff)}</div>
+        ${f.buff?`<div class="fdsub" style="margin-top:3px;color:var(--muted);font-size:10px">Begleiter: ${escHtml(f.buff)}</div>`:""}
         ${fusionValueHtml(f)}
         ${warns.length?`<div class="fwarn">⚠ Verbraucht: ${warns.join(" · ")} — wird in Pfad ${state.path} noch gebraucht</div>`:""}
       </div>`;
@@ -1634,8 +1722,8 @@ renderAll();
  function rebirthCard(){
   const max=maxLvl(),cur=state.cur,next=list().find(r=>r.lvl===cur+1),C=2*Math.PI*52,off=C*(1-(max?cur/max:0));
   let body;
-  if(!next)body='<p>Höchste verfügbare Stufe erreicht. Die Stufen 41 bis 50 aus Patch 1.42 folgen.</p>';
-  else{const rows=next.d.map(dr=>{const ok=meets(dr),t=T(dr.t);return '<li class="'+(ok?'ok':'')+'"><span class="ck">'+(ok?CK:'')+'</span><span>'+esc(dr.n)+'</span><em style="'+chipCss(dr.t)+'">'+esc(t.l)+'</em></li>'}).join('');
+  if(!next)body='<p>Rebirth '+max+' geschafft, das ist die höchste Stufe. Zeit für den Super Rebirth.</p>';
+  else{const rows=next.d.map(dr=>{const ok=meets(dr),t=T(dr.t);const via=viaFusion(dr);return '<li class="'+(ok?'ok':'')+'"><span class="ck">'+(ok?CK:'')+'</span><span>'+esc(dr.n)+(via?' <small style="opacity:.7">über '+esc(via)+'</small>':'')+'</span><em style="'+chipCss(dr.t)+'">'+esc(t.l)+'</em></li>'}).join('');
    const have=next.d.filter(meets).length;
    body='<ul class="req">'+rows+'</ul><p style="margin-top:10px">'+(have===next.d.length?'Alle Droiden bereit · '+esc(next.cr)+' Credits farmen':have+' von '+next.d.length+' Droiden bereit · '+esc(next.cr)+' Credits')+'</p>';}
   $s('stRebirth').innerHTML='<h2>Rebirth · Pfad '+state.path+'</h2><div class="rb"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,.08)" stroke-width="10" fill="none"/><circle cx="60" cy="60" r="52" stroke="url(#rg)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/><defs><linearGradient id="rg"><stop offset="0" stop-color="#8b7bff"/><stop offset="1" stop-color="#6fd3ff"/></linearGradient></defs></svg><div class="n"><b>'+cur+'</b><small>von '+max+'</small></div></div><div>'+(next?'<p style="margin-bottom:8px;color:var(--text);font-weight:600">Ziel: Rebirth '+next.lvl+'</p>':'')+body+'</div></div><button class="act" type="button" data-go="Rebirth">'+(next?'Rebirth '+next.lvl+' planen':'Zum Rebirth-Tab')+'</button>';
@@ -1675,7 +1763,7 @@ renderAll();
  function rows() {
   if (mode === 'mine') {
    return Object.entries(state.inv).map(([k, t]) => {
-    const n = byNorm.get(k); if (!n) return null; const v = INCOME[n].v[t];
+    const n = byNorm.get(k); if (!n) return null; const v = INCOME[n].v[t] ?? (/^Kyber/.test(t) ? INCOME[n].v.Kyber : undefined);
     return Number.isFinite(v) ? { n, t, v, r: INCOME[n].r, d: INCOME[n] } : null;
    }).filter(Boolean).sort((a, b) => b.v - a.v);
   }
