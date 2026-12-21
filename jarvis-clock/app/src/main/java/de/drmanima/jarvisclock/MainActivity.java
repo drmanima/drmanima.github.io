@@ -1,13 +1,16 @@
 package de.drmanima.jarvisclock;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -16,6 +19,7 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
 
     private TextView status;
+    private Button calendar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,8 +51,13 @@ public class MainActivity extends Activity {
         stop.setText("Uhr beenden");
         stop.setOnClickListener(v -> stopService(new Intent(this, ClockService.class)));
 
+        calendar = new Button(this);
+        calendar.setText("Nächsten Termin anzeigen");
+        calendar.setOnClickListener(v ->
+                requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, 2));
+
         TextView help = new TextView(this);
-        help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nBenachrichtigung antippen = beenden");
+        help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Timer und Stoppuhr\nBenachrichtigung antippen = beenden");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
@@ -57,6 +66,7 @@ public class MainActivity extends Activity {
         root.addView(status);
         root.addView(start);
         root.addView(stop);
+        root.addView(calendar);
         root.addView(help);
         setContentView(root);
 
@@ -71,6 +81,8 @@ public class MainActivity extends Activity {
         status.setText(Settings.canDrawOverlays(this)
                 ? "Bereit."
                 : "Bitte erlaube \"Über anderen Apps einblenden\".");
+        calendar.setVisibility(checkSelfPermission(Manifest.permission.READ_CALENDAR)
+                == PackageManager.PERMISSION_GRANTED ? View.GONE : View.VISIBLE);
     }
 
     private void startClock() {

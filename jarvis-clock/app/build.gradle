@@ -10,8 +10,24 @@ android {
         applicationId 'de.drmanima.jarvisclock'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
+    }
+
+    // CI passes the permanent key, so a new version installs over the old one. Without it, the
+    // build falls back to the machine's debug key. The file itself is the secret, not the password.
+    def keystore = System.getenv('JARVIS_KEYSTORE_FILE')
+    if (keystore) {
+        signingConfigs {
+            permanent {
+                storeFile file(keystore)
+                storeType 'pkcs12'
+                storePassword 'jarvis'
+                keyAlias 'jarvis'
+                keyPassword 'jarvis'
+            }
+        }
+        buildTypes.debug.signingConfig signingConfigs.permanent
     }
 
     compileOptions {

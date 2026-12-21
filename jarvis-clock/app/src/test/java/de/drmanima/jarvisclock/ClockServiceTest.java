@@ -1,12 +1,20 @@
 package de.drmanima.jarvisclock;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.AlarmManager;
+import android.app.NotificationManager;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.os.Vibrator;
+import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -20,6 +28,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowWindowManagerImpl;
 
 import java.time.Duration;
@@ -115,6 +124,179 @@ public class ClockServiceTest {
         touch(MotionEvent.ACTION_UP, 0, 0);
         service.destroy();
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+    }
+
+    @Test
+    public void resizingNearTheTopDoesNotMoveTheClock() {
+        drag(100, -120);
+        int x = lp().x, y = lp().y;
+        tap();
+        tap();
+        longPress();
+        assertEquals(220, lp().width);
+        assertOnScreen();
+        wait(Duration.ofSeconds(9));
+        assertEquals(200, lp().width);
+        assertEquals(x, lp().x);
+        assertEquals(y, lp().y);
+    }
+
+    @Test
+    public void closeButtonLeavesTheMenuWithoutCollapsing() {
+        longPress();
+        tapAt(110, 110);
+        assertEquals(200, lp().width);
+        wait(Duration.ofMinutes(2));
+        assertFalse(isRinging());
+    }
+
+    @Test
+    public void timerRingsWhenDoneAndATapSilencesIt() {
+        longPress();
+        tapItem(0, 8); // 1 minute
+        assertEquals(200, lp().width);
+        wait(Duration.ofSeconds(58));
+        assertFalse(isRinging());
+        wait(Duration.ofSeconds(2));
+        assertTrue(isRinging());
+        assertNotNull(timerNotification());
+
+        tap();
+        assertFalse(isRinging());
+        assertNull(timerNotification());
+        assertEquals("the tap must not collapse the clock", 200, lp().width);
+    }
+
+    @Test
+    public void unattendedTimerStopsRingingButKeepsItsNotification() {
+        longPress();
+        tapItem(0, 8);
+        wait(Duration.ofSeconds(125));
+        assertFalse(isRinging());
+        assertNotNull(timerNotification());
+    }
+
+    @Test
+    public void timerWakesASleepingPhone() {
+        longPress();
+        long before = SystemClock.elapsedRealtime();
+        tapItem(2, 8); // 5 minutes
+        assertEquals(1, alarms().size());
+        long at = alarms().get(0).getTriggerAtMs();
+        assertTrue("at " + (at - before), at - before >= 300_000 && at - before < 301_000);
+
+        service.destroy();
+        assertTrue(alarms().isEmpty());
+    }
+
+    @Test
+    public void pausedTimerDoesNotRing() {
+        longPress();
+        tapItem(0, 8);
+        longPress();
+        tapItem(1, 3); // pause
+        assertTrue(alarms().isEmpty());
+        wait(Duration.ofMinutes(5));
+        assertFalse(isRinging());
+
+        longPress();
+        tapItem(1, 3); // resume
+        wait(Duration.ofMinutes(1));
+        assertTrue(isRinging());
+    }
+
+    @Test
+    public void extendedTimerRingsLater() {
+        longPress();
+        tapItem(0, 8);
+        longPress();
+        tapItem(0, 3); // +1 minute
+        wait(Duration.ofSeconds(80));
+        assertFalse(isRinging());
+        wait(Duration.ofSeconds(40));
+        assertTrue(isRinging());
+    }
+
+    @Test
+    public void menuOpensFromTheCollapsedClockAndReturnsToTheEdge() {
+        tap();
+        drag(300, 0);
+        int y = lp().y;
+        longPress();
+        assertEquals(220, lp().width);
+        assertOnScreen();
+        tapItem(7, 8); // stopwatch
+        assertEquals(64, lp().width);
+        assertEquals(400 - 64, lp().x);
+        assertEquals(y, lp().y);
+        assertTrue(alarms().isEmpty());
+    }
+
+    @Test
+    public void timerSurvivesAKilledServiceButNotAReboot() {
+        Settings.Global.putInt(service.get().getContentResolver(), Settings.Global.BOOT_COUNT, 7);
+        longPress();
+        tapItem(2, 8); // 5 minutes
+        shadowOf(alarmManager()).getScheduledAlarms().clear();
+
+        start(); // no destroy: the system killed the first service
+        assertEquals(1, alarms().size());
+
+        shadowOf(alarmManager()).getScheduledAlarms().clear();
+        Settings.Global.putInt(service.get().getContentResolver(), Settings.Global.BOOT_COUNT, 8);
+        start();
+        assertTrue(alarms().isEmpty());
+    }
+
+    @Test
+    public void closingTheClockStopsTheRinging() {
+        longPress();
+        tapItem(0, 8);
+        wait(Duration.ofMinutes(1));
+        assertTrue(isRinging());
+        service.destroy();
+        assertFalse(isRinging());
+        assertNull(timerNotification());
+    }
+
+    private void longPress() {
+        touch(MotionEvent.ACTION_DOWN, 0, 0);
+        wait(Duration.ofSeconds(1));
+        touch(MotionEvent.ACTION_UP, 0, 0);
+    }
+
+    /** Taps the middle of a menu sector; item 0 is at the top. */
+    private void tapItem(int index, int count) {
+        double angle = 2 * Math.PI * index / count;
+        tapAt(110 + 70 * (float) Math.sin(angle), 110 - 70 * (float) Math.cos(angle));
+    }
+
+    private void tapAt(float x, float y) {
+        // The window manager is simulated, so give the view its new size by hand.
+        view().layout(0, 0, lp().width, lp().height);
+        touch(MotionEvent.ACTION_DOWN, x, y);
+        touch(MotionEvent.ACTION_UP, x, y);
+        wait(Duration.ofSeconds(1));
+    }
+
+    private void wait(Duration duration) {
+        shadowOf(Looper.getMainLooper()).idleFor(duration);
+    }
+
+    private boolean isRinging() {
+        return shadowOf(service.get().getSystemService(Vibrator.class)).isVibrating();
+    }
+
+    private Object timerNotification() {
+        return shadowOf(service.get().getSystemService(NotificationManager.class)).getNotification(2);
+    }
+
+    private AlarmManager alarmManager() {
+        return (AlarmManager) service.get().getSystemService(Context.ALARM_SERVICE);
+    }
+
+    private List<ShadowAlarmManager.ScheduledAlarm> alarms() {
+        return shadowOf(alarmManager()).getScheduledAlarms();
     }
 
     private void tap() {

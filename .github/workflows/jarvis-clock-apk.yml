@@ -22,7 +22,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Restore signing key
+        env:
+          JARVIS_KEYSTORE: ${{ secrets.JARVIS_KEYSTORE }}
+        run: |
+          if [ -z "$JARVIS_KEYSTORE" ]; then
+            echo "::warning::Secret JARVIS_KEYSTORE is missing. This APK will not install over an existing version."
+            exit 0
+          fi
+          printf %s "$JARVIS_KEYSTORE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/jarvis.p12"
+          echo "JARVIS_KEYSTORE_FILE=$RUNNER_TEMP/jarvis.p12" >> "$GITHUB_ENV"
       - run: gradle testDebugUnitTest assembleDebug --no-daemon
+      - name: Check that the permanent key was used
+        if: env.JARVIS_KEYSTORE_FILE != ''
+        env:
+          EXPECTED: 0587f31dd70818eb6c341fb3d3f74cdde56f13fd533d51dd34f53b1c91e4afb0
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee certs.txt
+          grep -q "$EXPECTED" certs.txt
       - run: mv app/build/outputs/apk/debug/app-debug.apk JarvisUhr.apk
       - uses: actions/upload-artifact@v4
         with:
