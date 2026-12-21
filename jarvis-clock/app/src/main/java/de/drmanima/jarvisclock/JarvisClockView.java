@@ -164,8 +164,8 @@ public class JarvisClockView extends View {
         setOval(cx, cy, r * 0.92f);
         c.drawArc(oval, -90, sec / 60f * 360f, false, arc);
 
-        timeText.setTextSize(r * 0.52f);
-        c.drawText(hhmm, cx, cy + r * 0.18f, timeText);
+        timeText.setTextSize(r * 0.46f);
+        c.drawText(hhmm, cx, cy + r * 0.16f, timeText);
     }
 
     private void setOval(float cx, float cy, float rad) {
