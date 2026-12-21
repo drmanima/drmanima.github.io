@@ -246,6 +246,9 @@
   .searchbadge{font-family:var(--fdisp);font-size:9px;font-weight:800;letter-spacing:.7px;padding:3px 7px;border-radius:6px;white-space:nowrap}
   .searchbadge.need{color:var(--red);background:rgba(255,0,51,.10);border:1px solid rgba(255,0,51,.35)}
   .searchbadge.safe{color:var(--green);background:rgba(0,255,102,.08);border:1px solid rgba(0,255,102,.30)}
+  .needonly{width:100%;min-height:44px;margin:8px 0 12px;border-radius:12px;font-family:var(--fdisp);font-size:12px;font-weight:800;letter-spacing:.5px;cursor:pointer;border:1px solid var(--border);background:var(--panel2);color:var(--muted)}
+  .needonly.on{border-color:rgba(255,0,51,.45);background:rgba(255,0,51,.10);color:#ff8095}
+  .needsum{font-size:12px;color:var(--muted);margin:8px 0;line-height:1.45}.needsum b{color:var(--text)}
   .searchbadge.other{color:var(--gold);background:rgba(245,185,66,.08);border:1px solid rgba(245,185,66,.30)}
   .searchmeta{font-size:10px;color:var(--muted);line-height:1.45;margin-top:3px}
 
@@ -620,7 +623,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <div class="lbl" id="ladlbl" style="margin-bottom:0">ALLE STUFEN</div>
 <button class="editbtn" id="editToggle" type="button">✎ Bearbeiten</button>
 </div><div id="editbar"></div><div id="ladder"></div></section><section class="tabpane" data-pane="Droiden"><div class="card invsearch">
-<div class="rarfilters"><select aria-label="Grundseltenheit" id="rarFilter"><option value="">Alle Seltenheiten</option><option>Gewöhnlich</option><option>Selten</option><option>Episch</option><option>Legendär</option><option>Mythisch</option><option>Ikonisch</option></select><select aria-label="Besitzvariante" id="variantFilter"><option value="">Alle Varianten</option></select></div><div class="lbl" style="margin-bottom:8px">INVENTAR-CHECK</div>
+<div class="rarfilters"><select aria-label="Grundseltenheit" id="rarFilter"><option value="">Alle Seltenheiten</option><option>Gewöhnlich</option><option>Selten</option><option>Episch</option><option>Legendär</option><option>Mythisch</option><option>Ikonisch</option></select><select aria-label="Besitzvariante" id="variantFilter"><option value="">Alle Varianten</option></select></div><button type="button" class="needonly on" id="needOnly" aria-pressed="true">✓ Nur was ich noch brauche</button><div class="lbl" style="margin-bottom:8px">INVENTAR-CHECK</div>
 <input autocomplete="off" class="filter" id="invSearch" placeholder="Droide suchen … z. B. R7, KX, Groundmech" style="margin-bottom:0"/>
 <div class="searchresult" id="invSearchResult"></div>
 </div><section class="card rk" id="rankBox" aria-label="Rangliste nach Credits pro Sekunde"></section><div class="box">
@@ -1249,10 +1252,20 @@ function renderInvSearch(){
   const input=$("invSearch"), slot=$("invSearchResult");
   if(!input || !slot) return;
   const q=norm(input.value||"");
-  if(!q && !$ ("rarFilter").value && !$ ("variantFilter").value){ slot.innerHTML='<div class="note" style="margin:8px 0 0">Prüft den <b>aktuellen Pfad</b> und zeigt direkt, ob der Droide als Fusions-Zutat verwendet werden kann.</div>'; return; }
-  const hits=allDroidNames().filter(n=>norm(n).includes(q) && (!$ ("rarFilter").value || rarityOf(n)===$ ("rarFilter").value) && (!$ ("variantFilter").value || owned(n)===$ ("variantFilter").value)).slice(0,q?12:101);
-  if(!hits.length){ slot.innerHTML='<div class="note" style="margin:8px 0 0">Kein Droide gefunden.</div>'; return; }
-  slot.innerHTML=hits.map(name=>{
+  if(!q && !$ ("rarFilter").value && !$ ("variantFilter").value){ slot.innerHTML='<div class="note" style="margin:8px 0 0">Seltenheit wählen (z. B. Selten, Episch, Legendär): zeigt dir für den <b>aktuellen Pfad ab deiner Stufe</b>, welche Droiden du noch brauchst. Alles andere ist frei für die Fusion.</div>'; return; }
+  const onlyNeed=window.__needOnly!==false;
+  const futU=n=>usagesAllPaths(n).filter(u=>u.path===state.path && u.lvl>state.cur);
+  const firstNeed=n=>{let m=Infinity;futU(n).forEach(u=>{if(u.lvl<m)m=u.lvl});const fo=fusionByOutput(n);if(fo)fo.i.forEach(([x])=>futU(x).forEach(u=>{if(u.lvl<m)m=u.lvl}));return m;};
+  let hits=allDroidNames().filter(n=>norm(n).includes(q) && (!$ ("rarFilter").value || rarityOf(n)===$ ("rarFilter").value) && (!$ ("variantFilter").value || owned(n)===$ ("variantFilter").value));
+  let sum='';
+  if(onlyNeed){
+    hits=hits.map(n=>[n,firstNeed(n)]).filter(x=>x[1]<Infinity).sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(x=>x[0]);
+    const rf=$("rarFilter").value;
+    sum=`<div class="needsum">Pfad <b>${state.path}</b> ab Stufe <b>${state.cur}</b>: <b>${hits.length}</b> ${rf?escHtml(rf)+'-':''}Droide${hits.length===1?'':'n'} noch nötig – sortiert nach dem nächsten Rebirth. Alles, was hier fehlt, kannst du verfusionieren.</div>`;
+  }
+  hits=hits.slice(0,q?12:101);
+  if(!hits.length){ slot.innerHTML=onlyNeed?`<div class="needsum">Pfad <b>${state.path}</b> ab Stufe <b>${state.cur}</b>: von dieser Auswahl brauchst du <b>nichts mehr</b> – alles frei für die Fusion.</div>`:'<div class="note" style="margin:8px 0 0">Kein Droide gefunden.</div>'; return; }
+  slot.innerHTML=sum+hits.map(name=>{
     const uses=usagesAllPaths(name);
     const current=uses.filter(u=>u.path===state.path && u.lvl>state.cur).sort((a,b)=>a.lvl-b.lvl);
     const fus=fusionUses(name);
@@ -1280,6 +1293,7 @@ function renderInvSearch(){
 function wireInvSearch(){
   const input=$("invSearch"); if(!input) return;
   input.oninput=renderInvSearch;
+  const nb=$("needOnly"); if(nb) nb.onclick=()=>{window.__needOnly=window.__needOnly===false;nb.classList.toggle('on',window.__needOnly!==false);nb.setAttribute('aria-pressed',String(window.__needOnly!==false));nb.textContent=(window.__needOnly!==false?'✓ ':'')+'Nur was ich noch brauche';renderInvSearch();};
   renderInvSearch();
 }
 
