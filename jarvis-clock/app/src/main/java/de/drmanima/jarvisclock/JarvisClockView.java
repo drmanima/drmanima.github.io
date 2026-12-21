@@ -15,7 +15,10 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
 
-/** Animated HUD-style clock: rotating rings, second ticks and digital time. */
+/**
+ * Animated HUD-style clock: rotating rings, second ticks and digital time.
+ * Collapsed, it is a small badge with only the time and a seconds ring.
+ */
 public class JarvisClockView extends View {
 
     private static final int CYAN = 0xFF00E5FF;
@@ -30,6 +33,8 @@ public class JarvisClockView extends View {
     private final Paint smallText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF oval = new RectF();
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("EEE dd MMM", Locale.getDefault());
+
+    private boolean collapsed;
 
     public JarvisClockView(Context context) {
         super(context);
@@ -59,6 +64,11 @@ public class JarvisClockView extends View {
         smallText.setShadowLayer(8f, 0f, 0f, CYAN);
     }
 
+    public void setCollapsed(boolean collapsed) {
+        this.collapsed = collapsed;
+        invalidate();
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         float r = Math.min(w, h) / 2f;
@@ -76,9 +86,19 @@ public class JarvisClockView extends View {
         Calendar cal = Calendar.getInstance();
         long now = System.currentTimeMillis();
         float sec = cal.get(Calendar.SECOND) + (now % 1000) / 1000f;
-        float spin = (now % 12000) / 12000f * 360f;
+        String hhmm = String.format(Locale.ROOT, "%02d:%02d",
+                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
 
         c.drawCircle(cx, cy, r / 0.9f, bg);
+
+        if (collapsed) {
+            drawBadge(c, cx, cy, r, sec, hhmm);
+            // One redraw per second is enough here and saves battery.
+            postInvalidateDelayed(1000 - now % 1000);
+            return;
+        }
+
+        float spin = (now % 12000) / 12000f * 360f;
 
         // Outer thin ring
         ring.setStrokeWidth(r * 0.012f);
@@ -119,8 +139,6 @@ public class JarvisClockView extends View {
         c.drawArc(oval, -90, sec / 60f * 360f, false, arc);
 
         // Center readout
-        String hhmm = String.format(Locale.ROOT, "%02d:%02d",
-                cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE));
         String ss = String.format(Locale.ROOT, "%02d", cal.get(Calendar.SECOND));
 
         timeText.setTextSize(r * 0.34f);
@@ -135,6 +153,19 @@ public class JarvisClockView extends View {
                 cx, cy + r * 0.48f, smallText);
 
         postInvalidateOnAnimation();
+    }
+
+    private void drawBadge(Canvas c, float cx, float cy, float r, float sec, String hhmm) {
+        ring.setStrokeWidth(r * 0.04f);
+        c.drawCircle(cx, cy, r * 0.92f, ring);
+
+        arc.setColor(CYAN);
+        arc.setStrokeWidth(r * 0.09f);
+        setOval(cx, cy, r * 0.92f);
+        c.drawArc(oval, -90, sec / 60f * 360f, false, arc);
+
+        timeText.setTextSize(r * 0.52f);
+        c.drawText(hhmm, cx, cy + r * 0.18f, timeText);
     }
 
     private void setOval(float cx, float cy, float rad) {

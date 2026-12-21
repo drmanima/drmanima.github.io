@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
         stop.setOnClickListener(v -> stopService(new Intent(this, ClockService.class)));
 
         TextView help = new TextView(this);
-        help.setText("Ziehen = verschieben\nDoppeltippen = Größe ändern\nBenachrichtigung antippen = beenden");
+        help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nBenachrichtigung antippen = beenden");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
