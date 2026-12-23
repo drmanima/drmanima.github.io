@@ -15,6 +15,7 @@ import android.view.View;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -56,7 +57,7 @@ public class JarvisClockView extends View {
     private final StatusMonitor status;
     private boolean collapsed;
     private boolean ringing;
-    private String[] menu;
+    private List<MenuItem> menu;
 
     // Center and radius of the current frame
     private float cx, cy, r;
@@ -97,9 +98,9 @@ public class JarvisClockView extends View {
         invalidate();
     }
 
-    /** Labels, clockwise from the top; a line break splits a label in two. Null closes the menu. */
-    void setMenu(String[] labels) {
-        menu = labels;
+    /** Items clockwise from the top, or null to show the clock again. */
+    void setMenu(List<MenuItem> items) {
+        menu = items;
         invalidate();
     }
 
@@ -110,7 +111,7 @@ public class JarvisClockView extends View {
         double distance = Math.hypot(dx, dy);
         if (distance < half * MENU_CENTER || distance > half) return CLOSE;
         double fromTop = Math.toDegrees(Math.atan2(dx, -dy)) + 360;
-        return (int) Math.round(fromTop / (360.0 / menu.length)) % menu.length;
+        return (int) Math.round(fromTop / (360.0 / menu.size())) % menu.size();
     }
 
     @Override
@@ -255,24 +256,15 @@ public class JarvisClockView extends View {
         c.drawCircle(cx, cy, r, ring);
         c.drawCircle(cx, cy, r * MENU_CENTER, ring);
 
-        float step = 360f / menu.length;
-        for (int i = 0; i < menu.length; i++) {
-            drawArc(c, 0.95f, i * step - 90 - step / 2 + 2, step - 4, 0.045f, CYAN);
+        float step = 360f / menu.size();
+        for (int i = 0; i < menu.size(); i++) {
+            drawArc(c, 0.95f, i * step - 90 - step / 2 + 2, step - 4, 0.045f,
+                    menu.get(i).active ? TIMER : CYAN);
 
             double a = Math.toRadians(i * step - 90);
             float x = cx + (float) Math.cos(a) * r * 0.66f;
             float y = cy + (float) Math.sin(a) * r * 0.66f;
-            String[] lines = menu[i].split("\n");
-            boolean number = lines[0].length() <= 2;
-            Paint first = number ? bigText : smallText;
-            first.setTextSize(r * (number ? 0.22f : 0.105f));
-            glow(first, number ? Color.WHITE : CYAN, CYAN);
-            c.drawText(lines[0], x, y + r * (lines.length == 1 ? 0.035f : number ? 0.05f : 0f), first);
-            if (lines.length > 1) {
-                smallText.setTextSize(r * (number ? 0.085f : 0.105f));
-                glow(smallText, CYAN, CYAN);
-                c.drawText(lines[1], x, y + r * (number ? 0.15f : 0.12f), smallText);
-            }
+            drawMenuItem(c, menu.get(i), x, y);
         }
 
         float x = r * 0.09f;
@@ -280,6 +272,28 @@ public class JarvisClockView extends View {
         tick.setStrokeWidth(r * 0.03f);
         c.drawLine(cx - x, cy - x, cx + x, cy + x, tick);
         c.drawLine(cx - x, cy + x, cx + x, cy - x, tick);
+    }
+
+    private void drawMenuItem(Canvas c, MenuItem item, float x, float y) {
+        if (item.icon != null) {
+            int half = Math.round(r * 0.15f);
+            item.icon.setBounds(Math.round(x) - half, Math.round(y) - half,
+                    Math.round(x) + half, Math.round(y) + half);
+            item.icon.draw(c);
+            return;
+        }
+        int color = item.active ? TIMER : CYAN;
+        String[] lines = item.label.split("\n");
+        boolean number = lines[0].length() <= 2;
+        Paint first = number ? bigText : smallText;
+        first.setTextSize(r * (number ? 0.22f : 0.105f));
+        glow(first, number ? Color.WHITE : color, color);
+        c.drawText(lines[0], x, y + r * (lines.length == 1 ? 0.035f : number ? 0.05f : 0f), first);
+        if (lines.length > 1) {
+            smallText.setTextSize(r * (number ? 0.085f : 0.105f));
+            glow(smallText, color, color);
+            c.drawText(lines[1], x, y + r * (number ? 0.15f : 0.12f), smallText);
+        }
     }
 
     // Positions and sizes below are fractions of the clock radius.

@@ -7,6 +7,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
@@ -14,6 +15,7 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -21,6 +23,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
@@ -31,6 +34,7 @@ import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowMetrics;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +45,8 @@ public class ClockService extends Service {
     public static final String ACTION_STOP = "de.drmanima.jarvisclock.STOP";
     static final String ACTION_TIMER_DONE = "de.drmanima.jarvisclock.TIMER_DONE";
     static final String ACTION_SILENCE = "de.drmanima.jarvisclock.SILENCE";
+
+    static final String PREFS = "clock";
 
     private static final String CHANNEL = "clock";
     private static final String CHANNEL_TIMER = "timer";
@@ -63,7 +69,6 @@ public class ClockService extends Service {
     private final Runnable endRinging = this::endRinging;
 
     private final ClockTimer timer = new ClockTimer();
-    private final List<Runnable> menuActions = new ArrayList<>();
 
     private WindowManager wm;
     private JarvisClockView view;
@@ -71,9 +76,11 @@ public class ClockService extends Service {
     private SharedPreferences prefs;
     private StatusMonitor status;
     private TimerAlarm alarm;
+    private Torch torch;
     private int sizeIndex;
     private boolean collapsed;
-    private boolean menuOpen;
+    /** The items on show, or null while the clock shows the time. */
+    private List<MenuItem> menu;
     private boolean ringing;
     /**
      * Where the user put the clock's center, as a fraction of the screen. The window position is
@@ -132,11 +139,12 @@ public class ClockService extends Service {
     @SuppressLint("ClickableViewAccessibility")
     private void showOverlay() {
         wm = getSystemService(WindowManager.class);
-        prefs = getSharedPreferences("clock", MODE_PRIVATE);
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         sizeIndex = prefs.getInt("size", 1);
         collapsed = prefs.getBoolean("collapsed", false);
         timer.load(prefs, bootCount());
         alarm = new TimerAlarm(this);
+        torch = new Torch(this);
         status = new StatusMonitor(this, () -> {
             if (view != null) view.invalidate();
         });
@@ -158,12 +166,13 @@ public class ClockService extends Service {
         view.setOnTouchListener(new TouchHandler());
         wm.addView(view, lp);
         status.start();
+        torch.start(handler);
         scheduleTimerEnd();
     }
 
     /**
      * Drag moves the clock, a tap collapses or expands it, a double tap changes the size and a
-     * long press opens the timer menu.
+     * long press opens the menu.
      */
     private class TouchHandler extends GestureDetector.SimpleOnGestureListener
             implements View.OnTouchListener {
@@ -176,6 +185,8 @@ public class ClockService extends Service {
         private boolean longPressed;
         /** The last tap went to the menu or the ringing timer, so it means nothing else. */
         private boolean tapUsed;
+        /** The last tap left its menu open, so a quick second one means the same item again. */
+        private boolean repeats;
 
         @Override
         @SuppressLint("ClickableViewAccessibility")
@@ -210,13 +221,14 @@ public class ClockService extends Service {
 
         @Override
         public boolean onSingleTapUp(MotionEvent e) {
-            tapUsed = ringing || menuOpen;
+            tapUsed = ringing || menu != null;
+            repeats = false;
             if (ringing) {
                 silence();
-            } else if (menuOpen) {
-                int item = view.menuItemAt(e.getX(), e.getY());
-                closeMenu();
-                if (item != JarvisClockView.CLOSE) menuActions.get(item).run();
+            } else if (menu != null) {
+                List<MenuItem> before = menu;
+                tapMenu(e.getX(), e.getY());
+                repeats = menu == before;
             }
             return true;
         }
@@ -241,8 +253,17 @@ public class ClockService extends Service {
         }
 
         @Override
+        public boolean onDoubleTapEvent(MotionEvent e) {
+            // The second of two quick taps arrives only here, not as a single tap.
+            if (repeats && menu != null && !moved && e.getActionMasked() == MotionEvent.ACTION_UP) {
+                tapMenu(e.getX(), e.getY());
+            }
+            return true;
+        }
+
+        @Override
         public void onLongPress(MotionEvent e) {
-            if (view == null || moved || ringing || menuOpen) return;
+            if (view == null || moved || ringing || menu != null) return;
             longPressed = true;
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             openMenu();
@@ -255,46 +276,122 @@ public class ClockService extends Service {
         applyLayout();
     }
 
-    // ---- Timer
+    // ---- Menu
 
+    /** While the timer runs, its controls come first; the quick menu is one tap further. */
     private void openMenu() {
-        List<String> labels = new ArrayList<>();
-        menuActions.clear();
-        if (!timer.isActive()) {
-            for (int minutes : PRESET_MINUTES) {
-                addItem(labels, minutes + "\nMIN", () -> timer.startCountdown(minutes * MINUTE, uptime()));
-            }
-            addItem(labels, "STOPP\nUHR", () -> timer.startStopwatch(uptime()));
+        if (timer.isActive()) {
+            showTimerMenu();
         } else {
-            if (timer.mode() == ClockTimer.Mode.COUNTDOWN) {
-                addItem(labels, "+1\nMIN", () -> timer.extend(MINUTE));
-            } else {
-                addItem(labels, "NEU", () -> timer.startStopwatch(uptime()));
-            }
-            addItem(labels, timer.isRunning() ? "PAUSE" : "WEITER", () -> timer.togglePause(uptime()));
-            addItem(labels, "ENDE", timer::stop);
+            showQuickMenu();
         }
-        menuOpen = true;
-        view.setMenu(labels.toArray(new String[0]));
-        applyLayout();
-        handler.postDelayed(closeMenu, MENU_TIMEOUT);
     }
 
-    private void addItem(List<String> labels, String label, Runnable action) {
-        labels.add(label);
-        menuActions.add(() -> {
+    private void showQuickMenu() {
+        List<MenuItem> items = new ArrayList<>();
+        items.add(new MenuItem("TIMER", this::showTimerMenu).active(timer.isActive()).keepOpen());
+        items.add(new MenuItem("LAUTER", () -> changeVolume(AudioManager.ADJUST_RAISE)).keepOpen());
+        items.add(new MenuItem("LEISER", () -> changeVolume(AudioManager.ADJUST_LOWER)).keepOpen());
+        if (torch.isAvailable()) {
+            items.add(new MenuItem(torch.isOn() ? "LICHT\nAUS" : "LICHT\nAN", () -> {
+                if (!torch.toggle()) toast("Licht gerade nicht verfügbar");
+            }).active(torch.isOn()));
+        }
+        List<FavoriteApps.App> apps = FavoriteApps.picked(this);
+        for (FavoriteApps.App app : apps) {
+            items.add(new MenuItem(app.label, app.icon(this), () -> launch(app.launchIntent())));
+        }
+        if (apps.isEmpty()) {
+            items.add(new MenuItem("APPS\nWÄHLEN", () -> launch(new Intent(this, MainActivity.class)
+                    .putExtra(MainActivity.EXTRA_PICK_APPS, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP))));
+        }
+        showMenu(items);
+    }
+
+    private void showTimerMenu() {
+        List<MenuItem> items = new ArrayList<>();
+        if (!timer.isActive()) {
+            for (int minutes : PRESET_MINUTES) {
+                items.add(timerItem(minutes + "\nMIN",
+                        () -> timer.startCountdown(minutes * MINUTE, uptime())));
+            }
+            items.add(timerItem("STOPP\nUHR", () -> timer.startStopwatch(uptime())));
+        } else {
+            if (timer.mode() == ClockTimer.Mode.COUNTDOWN) {
+                items.add(timerItem("+1\nMIN", () -> timer.extend(MINUTE)));
+            } else {
+                items.add(timerItem("NEU", () -> timer.startStopwatch(uptime())));
+            }
+            items.add(timerItem(timer.isRunning() ? "PAUSE" : "WEITER",
+                    () -> timer.togglePause(uptime())));
+            items.add(timerItem("ENDE", timer::stop));
+            items.add(new MenuItem("MENÜ", this::showQuickMenu).keepOpen());
+        }
+        showMenu(items);
+    }
+
+    private MenuItem timerItem(String label, Runnable action) {
+        return new MenuItem(label, () -> {
             action.run();
             onTimerChanged();
         });
     }
 
+    private void showMenu(List<MenuItem> items) {
+        menu = items;
+        view.setMenu(items);
+        applyLayout();
+        restartMenuTimeout();
+    }
+
+    private void restartMenuTimeout() {
+        handler.removeCallbacks(closeMenu);
+        handler.postDelayed(closeMenu, MENU_TIMEOUT);
+    }
+
     private void closeMenu() {
         handler.removeCallbacks(closeMenu);
-        if (!menuOpen) return;
-        menuOpen = false;
+        if (menu == null) return;
+        menu = null;
         view.setMenu(null);
         applyLayout();
     }
+
+    private void tapMenu(float x, float y) {
+        int index = view.menuItemAt(x, y);
+        if (index == JarvisClockView.CLOSE) {
+            closeMenu();
+            return;
+        }
+        MenuItem item = menu.get(index);
+        if (item.keepsOpen) {
+            restartMenuTimeout();
+        } else {
+            closeMenu();
+        }
+        item.action.run();
+    }
+
+    private void changeVolume(int direction) {
+        getSystemService(AudioManager.class).adjustStreamVolume(
+                AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
+    }
+
+    private void launch(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Log.w("JarvisClock", "Cannot open " + intent, e);
+            toast("App lässt sich nicht öffnen");
+        }
+    }
+
+    private void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+    }
+
+    // ---- Timer
 
     private void onTimerChanged() {
         timer.save(prefs, bootCount());
@@ -379,7 +476,7 @@ public class ClockService extends Service {
 
     private int currentSize() {
         int size = collapsed ? COLLAPSED_DP : SIZES_DP[sizeIndex];
-        return dp(menuOpen ? Math.max(size, MENU_DP) : size);
+        return dp(menu != null ? Math.max(size, MENU_DP) : size);
     }
 
     /** The user let go of the clock: this is its new place. */
@@ -415,7 +512,7 @@ public class ClockService extends Service {
         lp.width = lp.height = size;
         int maxX = Math.max(0, area.x - size);
         int maxY = Math.max(0, area.y - size);
-        if (collapsed && !menuOpen) {
+        if (collapsed && menu == null) {
             lp.x = anchorX > 0.5f ? maxX : 0;
         } else {
             lp.x = clamp(Math.round(anchorX * area.x - size / 2f), maxX);
@@ -457,6 +554,7 @@ public class ClockService extends Service {
             onTimerChanged();
             handler.removeCallbacksAndMessages(null);
             status.stop();
+            torch.stop();
             wm.removeView(view);
             view = null;
         }

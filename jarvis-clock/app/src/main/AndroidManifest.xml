@@ -15,6 +15,11 @@
 
     <queries>
         <provider android:authorities="com.android.calendar" />
+        <!-- Apps with a launcher icon, to pick favorites from -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application

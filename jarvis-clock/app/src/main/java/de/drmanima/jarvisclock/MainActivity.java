@@ -2,6 +2,8 @@ package de.drmanima.jarvisclock;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -13,10 +15,20 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /** Start screen: requests the overlay permission and starts/stops the clock. */
 public class MainActivity extends Activity {
+
+    /** Set to go straight to the choice of apps for the quick menu. */
+    static final String EXTRA_PICK_APPS = "pickApps";
 
     private TextView status;
     private Button calendar;
@@ -56,8 +68,12 @@ public class MainActivity extends Activity {
         calendar.setOnClickListener(v ->
                 requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, 2));
 
+        Button apps = new Button(this);
+        apps.setText("Apps fürs Schnellmenü");
+        apps.setOnClickListener(v -> pickApps());
+
         TextView help = new TextView(this);
-        help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Timer und Stoppuhr\nBenachrichtigung antippen = beenden");
+        help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nBenachrichtigung antippen = beenden");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
@@ -67,11 +83,18 @@ public class MainActivity extends Activity {
         root.addView(start);
         root.addView(stop);
         root.addView(calendar);
+        root.addView(apps);
         root.addView(help);
-        setContentView(root);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(root);
+        setContentView(scroll);
 
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
+        if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_PICK_APPS, false)) {
+            pickApps();
         }
     }
 
@@ -83,6 +106,50 @@ public class MainActivity extends Activity {
                 : "Bitte erlaube \"Über anderen Apps einblenden\".");
         calendar.setVisibility(checkSelfPermission(Manifest.permission.READ_CALENDAR)
                 == PackageManager.PERMISSION_GRANTED ? View.GONE : View.VISIBLE);
+    }
+
+    private void pickApps() {
+        // Reading the names of all apps takes a moment.
+        new Thread(() -> {
+            List<FavoriteApps.App> all = FavoriteApps.installed(this);
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) showAppChoice(all);
+            });
+        }).start();
+    }
+
+    private void showAppChoice(List<FavoriteApps.App> all) {
+        Set<ComponentName> picked = new HashSet<>();
+        for (FavoriteApps.App app : FavoriteApps.picked(this)) picked.add(app.component);
+
+        String[] labels = new String[all.size()];
+        boolean[] checked = new boolean[all.size()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = all.get(i).label;
+            checked[i] = picked.contains(all.get(i).component);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Bis zu " + FavoriteApps.MAX + " Apps wählen")
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> {
+                    if (isChecked && chosen(all, checked).size() > FavoriteApps.MAX) {
+                        checked[which] = false;
+                        ((AlertDialog) dialog).getListView().setItemChecked(which, false);
+                        Toast.makeText(this, "Höchstens " + FavoriteApps.MAX + " Apps",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setPositiveButton("Speichern",
+                        (dialog, which) -> FavoriteApps.pick(this, chosen(all, checked)))
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private static List<FavoriteApps.App> chosen(List<FavoriteApps.App> all, boolean[] checked) {
+        List<FavoriteApps.App> apps = new ArrayList<>();
+        for (int i = 0; i < checked.length; i++) {
+            if (checked[i]) apps.add(all.get(i));
+        }
+        return apps;
     }
 
     private void startClock() {

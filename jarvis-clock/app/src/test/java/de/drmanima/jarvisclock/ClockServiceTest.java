@@ -9,8 +9,13 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.media.AudioManager;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.os.Vibrator;
@@ -29,6 +34,8 @@ import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowAlarmManager;
+import org.robolectric.shadows.ShadowCameraCharacteristics;
+import org.robolectric.shadows.ShadowPackageManager;
 import org.robolectric.shadows.ShadowWindowManagerImpl;
 
 import java.time.Duration;
@@ -152,7 +159,7 @@ public class ClockServiceTest {
 
     @Test
     public void timerRingsWhenDoneAndATapSilencesIt() {
-        longPress();
+        openPresets();
         tapItem(0, 8); // 1 minute
         assertEquals(200, lp().width);
         wait(Duration.ofSeconds(58));
@@ -169,7 +176,7 @@ public class ClockServiceTest {
 
     @Test
     public void unattendedTimerStopsRingingButKeepsItsNotification() {
-        longPress();
+        openPresets();
         tapItem(0, 8);
         wait(Duration.ofSeconds(125));
         assertFalse(isRinging());
@@ -178,7 +185,7 @@ public class ClockServiceTest {
 
     @Test
     public void timerWakesASleepingPhone() {
-        longPress();
+        openPresets();
         long before = SystemClock.elapsedRealtime();
         tapItem(2, 8); // 5 minutes
         assertEquals(1, alarms().size());
@@ -191,26 +198,26 @@ public class ClockServiceTest {
 
     @Test
     public void pausedTimerDoesNotRing() {
-        longPress();
+        openPresets();
         tapItem(0, 8);
         longPress();
-        tapItem(1, 3); // pause
+        tapItem(1, 4); // pause
         assertTrue(alarms().isEmpty());
         wait(Duration.ofMinutes(5));
         assertFalse(isRinging());
 
         longPress();
-        tapItem(1, 3); // resume
+        tapItem(1, 4); // resume
         wait(Duration.ofMinutes(1));
         assertTrue(isRinging());
     }
 
     @Test
     public void extendedTimerRingsLater() {
-        longPress();
+        openPresets();
         tapItem(0, 8);
         longPress();
-        tapItem(0, 3); // +1 minute
+        tapItem(0, 4); // +1 minute
         wait(Duration.ofSeconds(80));
         assertFalse(isRinging());
         wait(Duration.ofSeconds(40));
@@ -222,7 +229,7 @@ public class ClockServiceTest {
         tap();
         drag(300, 0);
         int y = lp().y;
-        longPress();
+        openPresets();
         assertEquals(220, lp().width);
         assertOnScreen();
         tapItem(7, 8); // stopwatch
@@ -235,7 +242,7 @@ public class ClockServiceTest {
     @Test
     public void timerSurvivesAKilledServiceButNotAReboot() {
         Settings.Global.putInt(service.get().getContentResolver(), Settings.Global.BOOT_COUNT, 7);
-        longPress();
+        openPresets();
         tapItem(2, 8); // 5 minutes
         shadowOf(alarmManager()).getScheduledAlarms().clear();
 
@@ -250,13 +257,141 @@ public class ClockServiceTest {
 
     @Test
     public void closingTheClockStopsTheRinging() {
-        longPress();
+        openPresets();
         tapItem(0, 8);
         wait(Duration.ofMinutes(1));
         assertTrue(isRinging());
         service.destroy();
         assertFalse(isRinging());
         assertNull(timerNotification());
+    }
+
+    @Test
+    public void volumeStaysOpenAndCountsQuickTaps() {
+        AudioManager audio = service.get().getSystemService(AudioManager.class);
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0);
+        longPress();
+        view().layout(0, 0, lp().width, lp().height);
+        for (int i = 0; i < 3; i++) quickTapItem(1, 4); // louder
+        wait(Duration.ofSeconds(1));
+        assertEquals(8, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        tapItem(2, 4); // quieter
+        assertEquals(7, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+
+        assertEquals("still open", 220, lp().width);
+        wait(Duration.ofSeconds(9));
+        assertEquals("closes by itself", 200, lp().width);
+    }
+
+    @Test
+    public void doubleTapOnTimerDoesNotStartAPreset() {
+        longPress();
+        view().layout(0, 0, lp().width, lp().height);
+        quickTapItem(0, 4);
+        quickTapItem(0, 4);
+        wait(Duration.ofSeconds(1));
+        assertTrue(alarms().isEmpty());
+        assertEquals(220, lp().width);
+    }
+
+    @Test
+    public void runningTimerStillLeadsToTheQuickMenu() {
+        openPresets();
+        tapItem(0, 8);
+        longPress();
+        tapItem(3, 4); // menu
+        tapItem(0, 4); // timer: back to its controls
+        tapItem(2, 4); // end
+        assertTrue(alarms().isEmpty());
+        assertEquals(200, lp().width);
+    }
+
+    @Test
+    public void switchesTheLight() throws Exception {
+        CameraManager cameras = restartWithFlash();
+        longPress();
+        tapItem(3, 5);
+        assertTrue(shadowOf(cameras).getTorchMode("0"));
+        assertEquals(200, lp().width);
+        longPress();
+        tapItem(3, 5);
+        assertFalse(shadowOf(cameras).getTorchMode("0"));
+    }
+
+    @Test
+    public void closingTheClockTurnsItsLightOff() throws Exception {
+        CameraManager cameras = restartWithFlash();
+        longPress();
+        tapItem(3, 5);
+        service.destroy();
+        assertFalse(shadowOf(cameras).getTorchMode("0"));
+    }
+
+    @Test
+    public void opensFavoriteApps() {
+        ComponentName mail = installApp("com.example.mail");
+        ComponentName maps = installApp("com.example.maps");
+        assertEquals(2, FavoriteApps.installed(service.get()).size());
+        FavoriteApps.pick(service.get(), FavoriteApps.installed(service.get()));
+
+        longPress();
+        tapItem(4, 5);
+        assertEquals(maps, nextActivity().getComponent());
+        assertEquals(200, lp().width);
+
+        shadowOf(service.get().getPackageManager()).removePackage("com.example.maps");
+        shadowOf(service.get().getPackageManager()).removeActivity(maps);
+        longPress();
+        tapItem(3, 4);
+        assertEquals(mail, nextActivity().getComponent());
+    }
+
+    @Test
+    public void withoutFavoritesTheMenuOffersToPickThem() {
+        longPress();
+        tapItem(3, 4);
+        Intent intent = nextActivity();
+        assertEquals(MainActivity.class.getName(), intent.getComponent().getClassName());
+        assertTrue(intent.getBooleanExtra(MainActivity.EXTRA_PICK_APPS, false));
+    }
+
+    private void openPresets() {
+        longPress();
+        tapItem(0, 4);
+    }
+
+    private CameraManager restartWithFlash() throws Exception {
+        service.destroy();
+        CameraManager cameras = service.get().getSystemService(CameraManager.class);
+        CameraCharacteristics flash = ShadowCameraCharacteristics.newCameraCharacteristics();
+        ShadowCameraCharacteristics shadow = Shadow.extract(flash);
+        shadow.set(CameraCharacteristics.FLASH_INFO_AVAILABLE, true);
+        shadowOf(cameras).addCamera("0", flash);
+        start();
+        shadowOf(Looper.getMainLooper()).idle();
+        return cameras;
+    }
+
+    private ComponentName installApp(String name) {
+        ComponentName component = new ComponentName(name, name + ".Main");
+        ShadowPackageManager pm = shadowOf(service.get().getPackageManager());
+        pm.addActivityIfNotPresent(component);
+        IntentFilter launcher = new IntentFilter(Intent.ACTION_MAIN);
+        launcher.addCategory(Intent.CATEGORY_LAUNCHER);
+        pm.addIntentFilterForActivity(component, launcher);
+        return component;
+    }
+
+    private Intent nextActivity() {
+        return shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
+    }
+
+    private void quickTapItem(int index, int count) {
+        double angle = 2 * Math.PI * index / count;
+        float x = 110 + 70 * (float) Math.sin(angle), y = 110 - 70 * (float) Math.cos(angle);
+        touch(MotionEvent.ACTION_DOWN, x, y);
+        touch(MotionEvent.ACTION_UP, x, y);
+        wait(Duration.ofMillis(100));
     }
 
     private void longPress() {

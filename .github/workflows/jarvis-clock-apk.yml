@@ -22,6 +22,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+          # Keep downloaded libraries for this branch, too: Maven Central sometimes rate-limits CI
+          cache-read-only: false
       - name: Restore signing key
         env:
           JARVIS_KEYSTORE: ${{ secrets.JARVIS_KEYSTORE }}
