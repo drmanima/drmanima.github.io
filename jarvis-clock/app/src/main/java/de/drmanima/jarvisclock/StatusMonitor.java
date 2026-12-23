@@ -17,13 +17,28 @@ import android.provider.CalendarContract.Attendees;
 import android.provider.CalendarContract.Instances;
 import android.util.Log;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Keeps battery level, next alarm and next appointment up to date while the screen is on. */
+/** Keeps battery level, next alarm and the next appointments up to date while the screen is on. */
 final class StatusMonitor extends BroadcastReceiver {
 
+    static final int LOW_BATTERY = 20;
+
     private static final long DAY = 24 * 60 * 60 * 1000L;
+
+    static final class Event {
+        final long begin;
+        final String title;
+
+        Event(long begin, String title) {
+            this.begin = begin;
+            this.title = title;
+        }
+    }
 
     /** Battery in percent, or -1 while unknown. */
     int battery = -1;
@@ -32,6 +47,8 @@ final class StatusMonitor extends BroadcastReceiver {
     long alarmAt;
     long eventAt;
     String eventTitle = "";
+    /** All appointments within the next 24 hours, earliest first. */
+    List<Event> events = Collections.emptyList();
 
     private final Context context;
     private final Runnable onChange;
@@ -79,12 +96,11 @@ final class StatusMonitor extends BroadcastReceiver {
         alarmAt = next != null && next.getTriggerTime() > now && next.getTriggerTime() < now + DAY
                 ? next.getTriggerTime() : 0;
         onChange.run();
-        worker.execute(() -> loadNextEvent(now));
+        worker.execute(() -> loadEvents(now));
     }
 
-    private void loadNextEvent(long now) {
-        long begin = 0;
-        String title = "";
+    private void loadEvents(long now) {
+        List<Event> found = new ArrayList<>();
         if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR)
                 == PackageManager.PERMISSION_GRANTED) {
             Uri.Builder uri = Instances.CONTENT_URI.buildUpon();
@@ -96,20 +112,18 @@ final class StatusMonitor extends BroadcastReceiver {
                             + Instances.BEGIN + ">" + now + " AND "
                             + Instances.SELF_ATTENDEE_STATUS + "!=" + Attendees.ATTENDEE_STATUS_DECLINED,
                     null, Instances.BEGIN + " ASC")) {
-                if (c != null && c.moveToFirst()) {
-                    begin = c.getLong(0);
-                    title = c.isNull(1) ? "" : c.getString(1).trim();
+                while (c != null && c.moveToNext()) {
+                    found.add(new Event(c.getLong(0), c.isNull(1) ? "" : c.getString(1).trim()));
                 }
             } catch (RuntimeException e) {
                 // A broken or missing calendar app must not take the clock down.
                 Log.w("JarvisClock", "Calendar not readable", e);
             }
         }
-        long at = begin;
-        String name = title;
         main.post(() -> {
-            eventAt = at;
-            eventTitle = name;
+            events = found;
+            eventAt = found.isEmpty() ? 0 : found.get(0).begin;
+            eventTitle = found.isEmpty() ? "" : found.get(0).title;
             onChange.run();
         });
     }

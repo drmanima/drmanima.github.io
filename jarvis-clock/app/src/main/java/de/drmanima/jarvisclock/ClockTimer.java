@@ -67,6 +67,10 @@ final class ClockTimer {
         return mode == Mode.COUNTDOWN && running && remaining(now) == 0;
     }
 
+    long total() {
+        return total;
+    }
+
     long elapsed(long now) {
         return counted + (running ? now - startedAt : 0);
     }

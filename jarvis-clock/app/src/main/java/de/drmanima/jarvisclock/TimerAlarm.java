@@ -40,6 +40,12 @@ final class TimerAlarm {
         release();
     }
 
+    /** Quiet while the clock speaks, so that it can be understood. */
+    void setQuiet(boolean quiet) {
+        float volume = quiet ? 0.1f : 1f;
+        if (player != null) player.setVolume(volume, volume);
+    }
+
     private boolean play(Uri sound) {
         if (sound == null) return false;
         player = new MediaPlayer();

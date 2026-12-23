@@ -38,7 +38,6 @@ public class JarvisClockView extends View {
     private static final int LOW = 0xFFFF5252;
 
     private static final int BATTERY_SEGMENTS = 20;
-    private static final int LOW_BATTERY = 20;
     private static final long HALF_DAY = 12 * 60 * 60 * 1000L;
     private static final float MENU_CENTER = 0.32f;
 
@@ -57,6 +56,7 @@ public class JarvisClockView extends View {
     private final StatusMonitor status;
     private boolean collapsed;
     private boolean ringing;
+    private boolean speaking;
     private List<MenuItem> menu;
 
     // Center and radius of the current frame
@@ -98,6 +98,11 @@ public class JarvisClockView extends View {
         invalidate();
     }
 
+    void setSpeaking(boolean speaking) {
+        this.speaking = speaking;
+        invalidate();
+    }
+
     /** Items clockwise from the top, or null to show the clock again. */
     void setMenu(List<MenuItem> items) {
         menu = items;
@@ -136,9 +141,18 @@ public class JarvisClockView extends View {
             return;
         }
         if (ringing && uptime % 1000 < 500) c.drawCircle(cx, cy, r, flash);
+        if (speaking) {
+            // The rim swells and fades like a voice.
+            float swell = (float) Math.abs(Math.sin(uptime / 180.0) * Math.sin(uptime / 470.0));
+            drawArc(c, 1f, 0, 360, 0.02f + 0.07f * swell, CYAN);
+        }
 
         if (collapsed) {
             drawBadge(c, now, uptime);
+            if (speaking) {
+                postInvalidateOnAnimation();
+                return;
+            }
             // Redraw only when something changes; this saves battery.
             postInvalidateDelayed(ringing ? 500 - uptime % 500
                     : timer.isActive() ? timer.untilNextSecond(uptime)
@@ -192,7 +206,7 @@ public class JarvisClockView extends View {
     /** One segment per 5 percent; while charging, a light runs along the ring. */
     private void drawBattery(Canvas c, long now) {
         int lit = (int) Math.ceil(status.battery / 100f * BATTERY_SEGMENTS);
-        int color = status.battery <= LOW_BATTERY && !status.charging ? LOW : CYAN_DIM;
+        int color = status.battery <= StatusMonitor.LOW_BATTERY && !status.charging ? LOW : CYAN_DIM;
         int runner = status.charging ? (int) (now / 100 % BATTERY_SEGMENTS) : -1;
         float step = 360f / BATTERY_SEGMENTS;
         for (int i = 0; i < BATTERY_SEGMENTS; i++) {
@@ -226,7 +240,7 @@ public class JarvisClockView extends View {
 
         drawSmall(c, "J.A.R.V.I.S.", -0.42f, 0.07f, CYAN);
         if (status.battery >= 0) {
-            boolean low = status.battery <= LOW_BATTERY && !status.charging;
+            boolean low = status.battery <= StatusMonitor.LOW_BATTERY && !status.charging;
             drawSmall(c, (status.charging ? "LÄDT " : "AKKU ") + status.battery + "%",
                     -0.29f, 0.085f, low ? LOW : CYAN);
         }

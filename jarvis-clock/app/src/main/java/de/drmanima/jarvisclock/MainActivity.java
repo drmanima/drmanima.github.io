@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -16,6 +17,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -72,8 +74,12 @@ public class MainActivity extends Activity {
         apps.setText("Apps fürs Schnellmenü");
         apps.setOnClickListener(v -> pickApps());
 
+        Switch speakTimer = speechSwitch("Timer-Ende ansagen", ClockService.PREF_SPEAK_TIMER, true);
+        Switch speakEvents = speechSwitch("Termine 10 Minuten vorher ansagen",
+                ClockService.PREF_SPEAK_EVENTS, false);
+
         TextView help = new TextView(this);
-        help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nBenachrichtigung antippen = beenden");
+        help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nTippen während einer Ansage = Ruhe\nBenachrichtigung antippen = beenden");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
@@ -84,6 +90,8 @@ public class MainActivity extends Activity {
         root.addView(stop);
         root.addView(calendar);
         root.addView(apps);
+        root.addView(speakTimer);
+        root.addView(speakEvents);
         root.addView(help);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -106,6 +114,23 @@ public class MainActivity extends Activity {
                 : "Bitte erlaube \"Über anderen Apps einblenden\".");
         calendar.setVisibility(checkSelfPermission(Manifest.permission.READ_CALENDAR)
                 == PackageManager.PERMISSION_GRANTED ? View.GONE : View.VISIBLE);
+    }
+
+    private Switch speechSwitch(String text, String key, boolean byDefault) {
+        SharedPreferences prefs = getSharedPreferences(ClockService.PREFS, MODE_PRIVATE);
+        Switch view = new Switch(this);
+        view.setText(text);
+        view.setTextColor(Color.LTGRAY);
+        int pad = (int) (12 * getResources().getDisplayMetrics().density);
+        view.setPadding(0, pad, 0, pad);
+        view.setChecked(prefs.getBoolean(key, byDefault));
+        view.setOnCheckedChangeListener((v, on) -> {
+            prefs.edit().putBoolean(key, on).apply();
+            if (on && key.equals(ClockService.PREF_SPEAK_EVENTS)) {
+                requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, 2);
+            }
+        });
+        return view;
     }
 
     private void pickApps() {

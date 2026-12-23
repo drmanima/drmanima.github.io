@@ -15,6 +15,7 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Handler;
@@ -46,7 +47,11 @@ public class ClockService extends Service {
     static final String ACTION_TIMER_DONE = "de.drmanima.jarvisclock.TIMER_DONE";
     static final String ACTION_SILENCE = "de.drmanima.jarvisclock.SILENCE";
 
+    static final String ACTION_REMIND = "de.drmanima.jarvisclock.REMIND";
+
     static final String PREFS = "clock";
+    static final String PREF_SPEAK_TIMER = "speakTimer";
+    static final String PREF_SPEAK_EVENTS = "speakEvents";
 
     private static final String CHANNEL = "clock";
     private static final String CHANNEL_TIMER = "timer";
@@ -62,6 +67,9 @@ public class ClockService extends Service {
     private static final int[] PRESET_MINUTES = {1, 3, 5, 10, 15, 30, 60};
     private static final long MENU_TIMEOUT = 8_000;
     private static final long RING_TIMEOUT = 60_000;
+    /** How long before an appointment it is announced, and how late that may still happen. */
+    static final long REMIND_BEFORE = 10 * MINUTE;
+    private static final long REMIND_GRACE = 2 * MINUTE;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable closeMenu = this::closeMenu;
@@ -77,11 +85,16 @@ public class ClockService extends Service {
     private StatusMonitor status;
     private TimerAlarm alarm;
     private Torch torch;
+    private Speaker speaker;
     private int sizeIndex;
     private boolean collapsed;
     /** The items on show, or null while the clock shows the time. */
     private List<MenuItem> menu;
     private boolean ringing;
+    /** Wall-clock time of the planned wake-up for an appointment, or 0. */
+    private long reminderAt;
+    /** Start of the last appointment that was announced. */
+    private long announcedUntil;
     /**
      * Where the user put the clock's center, as a fraction of the screen. The window position is
      * always derived from it, so resizing or rotating never makes the clock wander.
@@ -104,6 +117,7 @@ public class ClockService extends Service {
         if (view == null) {
             showOverlay();
         } else {
+            // Also announces an appointment, if ACTION_REMIND has just woken the phone for it.
             status.refresh();
         }
         if (ACTION_TIMER_DONE.equals(action)) onTimerDone();
@@ -145,9 +159,8 @@ public class ClockService extends Service {
         timer.load(prefs, bootCount());
         alarm = new TimerAlarm(this);
         torch = new Torch(this);
-        status = new StatusMonitor(this, () -> {
-            if (view != null) view.invalidate();
-        });
+        speaker = new Speaker(this);
+        status = new StatusMonitor(this, this::onStatusChanged);
 
         view = new JarvisClockView(this, timer, status);
         view.setCollapsed(collapsed);
@@ -221,7 +234,7 @@ public class ClockService extends Service {
 
         @Override
         public boolean onSingleTapUp(MotionEvent e) {
-            tapUsed = ringing || menu != null;
+            tapUsed = ringing || menu != null || speaker.isSpeaking();
             repeats = false;
             if (ringing) {
                 silence();
@@ -229,6 +242,8 @@ public class ClockService extends Service {
                 List<MenuItem> before = menu;
                 tapMenu(e.getX(), e.getY());
                 repeats = menu == before;
+            } else {
+                speaker.stop();
             }
             return true;
         }
@@ -290,6 +305,7 @@ public class ClockService extends Service {
     private void showQuickMenu() {
         List<MenuItem> items = new ArrayList<>();
         items.add(new MenuItem("TIMER", this::showTimerMenu).active(timer.isActive()).keepOpen());
+        items.add(new MenuItem("ANSAGE", this::announceStatus));
         items.add(new MenuItem("LAUTER", () -> changeVolume(AudioManager.ADJUST_RAISE)).keepOpen());
         items.add(new MenuItem("LEISER", () -> changeVolume(AudioManager.ADJUST_LOWER)).keepOpen());
         if (torch.isAvailable()) {
@@ -401,21 +417,27 @@ public class ClockService extends Service {
 
     /** The handler is precise while the phone is awake, the alarm wakes it up if it sleeps. */
     private void scheduleTimerEnd() {
-        AlarmManager am = getSystemService(AlarmManager.class);
-        PendingIntent wakeUp = PendingIntent.getBroadcast(this, 2,
-                new Intent(this, TimerReceiver.class), PendingIntent.FLAG_IMMUTABLE);
         handler.removeCallbacks(timerDone);
-        am.cancel(wakeUp);
-        if (timer.mode() != ClockTimer.Mode.COUNTDOWN || !timer.isRunning()) return;
-
+        if (timer.mode() != ClockTimer.Mode.COUNTDOWN || !timer.isRunning()) {
+            wakeUpAt(AlarmManager.ELAPSED_REALTIME_WAKEUP, 0, ACTION_TIMER_DONE);
+            return;
+        }
         long remaining = timer.remaining(uptime());
         handler.postDelayed(timerDone, remaining);
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-            am.setExactAndAllowWhileIdle(
-                    AlarmManager.ELAPSED_REALTIME_WAKEUP, uptime() + remaining, wakeUp);
+        wakeUpAt(AlarmManager.ELAPSED_REALTIME_WAKEUP, uptime() + remaining, ACTION_TIMER_DONE);
+    }
+
+    /** Has the system start this service with the action at that time; 0 cancels it. */
+    private void wakeUpAt(int clock, long at, String action) {
+        AlarmManager am = getSystemService(AlarmManager.class);
+        PendingIntent wakeUp = PendingIntent.getBroadcast(this, 2,
+                new Intent(this, WakeReceiver.class).setAction(action), PendingIntent.FLAG_IMMUTABLE);
+        if (at == 0) {
+            am.cancel(wakeUp);
+        } else if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+            am.setExactAndAllowWhileIdle(clock, at, wakeUp);
         } else {
-            am.setAndAllowWhileIdle(
-                    AlarmManager.ELAPSED_REALTIME_WAKEUP, uptime() + remaining, wakeUp);
+            am.setAndAllowWhileIdle(clock, at, wakeUp);
         }
     }
 
@@ -427,6 +449,9 @@ public class ClockService extends Service {
         alarm.start();
         showTimerNotification();
         handler.postDelayed(endRinging, RING_TIMEOUT);
+        if (prefs.getBoolean(PREF_SPEAK_TIMER, true)) {
+            speak(Announcements.timerDone(timer.total()), AudioAttributes.USAGE_ALARM, null);
+        }
     }
 
     private void silence() {
@@ -439,6 +464,7 @@ public class ClockService extends Service {
         handler.removeCallbacks(endRinging);
         if (!ringing) return;
         ringing = false;
+        speaker.stop();
         alarm.stop();
         view.setRinging(false);
         timer.stop();
@@ -470,6 +496,75 @@ public class ClockService extends Service {
 
     private int bootCount() {
         return Settings.Global.getInt(getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+    }
+
+    // ---- Speech
+
+    private void announceStatus() {
+        if (getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+            toast("Medienlautstärke ist auf 0");
+            return;
+        }
+        speak(Announcements.status(System.currentTimeMillis(), uptime(), timer, status),
+                AudioAttributes.USAGE_MEDIA, "Keine deutsche Sprachausgabe gefunden");
+    }
+
+    /** @param onFailure what to tell the user if it does not work, or null to keep quiet about it */
+    private void speak(String text, int usage, String onFailure) {
+        speaker.speak(text, usage, new Speaker.Listener() {
+            @Override
+            public void onStart() {
+                alarm.setQuiet(true);
+                view.setSpeaking(true);
+            }
+
+            @Override
+            public void onEnd(boolean failed) {
+                alarm.setQuiet(false);
+                view.setSpeaking(false);
+                if (failed && onFailure != null) toast(onFailure);
+            }
+        });
+    }
+
+    private void onStatusChanged() {
+        if (view == null) return;
+        view.invalidate();
+        remindOfAppointments();
+    }
+
+    /** Announces appointments that are due and plans to wake up for the one after them. */
+    private void remindOfAppointments() {
+        long now = System.currentTimeMillis();
+        long next = 0;
+        List<StatusMonitor.Event> due = new ArrayList<>();
+        if (prefs.getBoolean(PREF_SPEAK_EVENTS, false)) {
+            for (StatusMonitor.Event event : status.events) {
+                long at = event.begin - REMIND_BEFORE;
+                if (at > now) {
+                    next = at;
+                    break;
+                }
+                if (at > now - REMIND_GRACE && event.begin > announcedUntil) due.add(event);
+            }
+        }
+        if (next != reminderAt) {
+            reminderAt = next;
+            wakeUpAt(AlarmManager.RTC_WAKEUP, next, ACTION_REMIND);
+        }
+        if (due.isEmpty()) return;
+        announcedUntil = due.get(due.size() - 1).begin;
+        if (maySpeakUnasked()) {
+            speak(Announcements.reminder(now, due), AudioAttributes.USAGE_MEDIA, null);
+        }
+    }
+
+    /** Not while the phone is muted, in a call, or already making itself heard. */
+    private boolean maySpeakUnasked() {
+        AudioManager audio = getSystemService(AudioManager.class);
+        return audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL
+                && audio.getMode() == AudioManager.MODE_NORMAL
+                && !ringing;
     }
 
     // ---- Window
@@ -550,6 +645,8 @@ public class ClockService extends Service {
     public void onDestroy() {
         if (view != null) {
             silence();
+            speaker.stop();
+            wakeUpAt(AlarmManager.RTC_WAKEUP, 0, ACTION_REMIND);
             timer.stop();
             onTimerChanged();
             handler.removeCallbacksAndMessages(null);
