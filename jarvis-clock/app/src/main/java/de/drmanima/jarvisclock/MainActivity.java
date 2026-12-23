@@ -15,6 +15,7 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /** Start screen: requests the overlay permission and starts/stops the clock. */
 public class MainActivity extends Activity {
@@ -72,14 +74,19 @@ public class MainActivity extends Activity {
 
         Button apps = new Button(this);
         apps.setText("Apps fürs Schnellmenü");
-        apps.setOnClickListener(v -> pickApps());
+        apps.setOnClickListener(v -> withApps(this::showAppChoice));
+
+        Button nicknames = new Button(this);
+        nicknames.setText("Spitznamen für Apps");
+        nicknames.setOnClickListener(v -> withApps(this::showNicknames));
 
         Switch speakTimer = speechSwitch("Timer-Ende ansagen", ClockService.PREF_SPEAK_TIMER, true);
         Switch speakEvents = speechSwitch("Termine 10 Minuten vorher ansagen",
                 ClockService.PREF_SPEAK_EVENTS, false);
 
         TextView help = new TextView(this);
-        help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nTippen während einer Ansage = Ruhe\nBenachrichtigung antippen = beenden");
+        help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nTippen während einer Ansage = Ruhe\nBenachrichtigung antippen = beenden"
+                + "\n\nNach SPRECHEN im Schnellmenü zum Beispiel:\n„Öffne Maps“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
@@ -90,6 +97,7 @@ public class MainActivity extends Activity {
         root.addView(stop);
         root.addView(calendar);
         root.addView(apps);
+        root.addView(nicknames);
         root.addView(speakTimer);
         root.addView(speakEvents);
         root.addView(help);
@@ -102,7 +110,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         }
         if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_PICK_APPS, false)) {
-            pickApps();
+            withApps(this::showAppChoice);
         }
     }
 
@@ -133,12 +141,12 @@ public class MainActivity extends Activity {
         return view;
     }
 
-    private void pickApps() {
-        // Reading the names of all apps takes a moment.
+    /** Reading the names of all apps takes a moment. */
+    private void withApps(Consumer<List<FavoriteApps.App>> action) {
         new Thread(() -> {
             List<FavoriteApps.App> all = FavoriteApps.installed(this);
             runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed()) showAppChoice(all);
+                if (!isFinishing() && !isDestroyed()) action.accept(all);
             });
         }).start();
     }
@@ -165,6 +173,34 @@ public class MainActivity extends Activity {
                 })
                 .setPositiveButton("Speichern",
                         (dialog, which) -> FavoriteApps.pick(this, chosen(all, checked)))
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void showNicknames(List<FavoriteApps.App> all) {
+        String[] lines = new String[all.size()];
+        for (int i = 0; i < lines.length; i++) {
+            FavoriteApps.App app = all.get(i);
+            lines[i] = app.nickname.isEmpty() ? app.label : app.label + " – „" + app.nickname + "“";
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Welche App?")
+                .setItems(lines, (dialog, which) -> editNickname(all.get(which)))
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void editNickname(FavoriteApps.App app) {
+        EditText input = new EditText(this);
+        input.setId(android.R.id.edit);
+        input.setSingleLine();
+        input.setHint("z. B. Bank");
+        input.setText(app.nickname);
+        new AlertDialog.Builder(this)
+                .setTitle("Spitzname für " + app.label)
+                .setView(input)
+                .setPositiveButton("Speichern", (dialog, which) ->
+                        FavoriteApps.setNickname(this, app.component, input.getText().toString()))
                 .setNegativeButton("Abbrechen", null)
                 .show();
     }

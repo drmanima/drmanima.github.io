@@ -1,5 +1,6 @@
 package de.drmanima.jarvisclock;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.AlarmManager;
 import android.app.Notification;
@@ -10,6 +11,7 @@ import android.app.Service;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.content.res.Configuration;
 import android.graphics.Insets;
@@ -46,7 +48,8 @@ public class ClockService extends Service {
     public static final String ACTION_STOP = "de.drmanima.jarvisclock.STOP";
     static final String ACTION_TIMER_DONE = "de.drmanima.jarvisclock.TIMER_DONE";
     static final String ACTION_SILENCE = "de.drmanima.jarvisclock.SILENCE";
-
+    static final String ACTION_LISTEN = "de.drmanima.jarvisclock.LISTEN";
+    static final String ACTION_STOP_LISTENING = "de.drmanima.jarvisclock.STOP_LISTENING";
     static final String ACTION_REMIND = "de.drmanima.jarvisclock.REMIND";
 
     static final String PREFS = "clock";
@@ -66,6 +69,8 @@ public class ClockService extends Service {
     private static final long MINUTE = 60_000;
     private static final int[] PRESET_MINUTES = {1, 3, 5, 10, 15, 30, 60};
     private static final long MENU_TIMEOUT = 8_000;
+    /** More app icons do not fit into the menu. */
+    private static final int MAX_CHOICES = 10;
     private static final long RING_TIMEOUT = 60_000;
     /** How long before an appointment it is announced, and how late that may still happen. */
     static final long REMIND_BEFORE = 10 * MINUTE;
@@ -86,6 +91,7 @@ public class ClockService extends Service {
     private TimerAlarm alarm;
     private Torch torch;
     private Speaker speaker;
+    private Ear ear;
     private int sizeIndex;
     private boolean collapsed;
     /** The items on show, or null while the clock shows the time. */
@@ -122,6 +128,8 @@ public class ClockService extends Service {
         }
         if (ACTION_TIMER_DONE.equals(action)) onTimerDone();
         if (ACTION_SILENCE.equals(action)) silence();
+        if (ACTION_LISTEN.equals(action)) listen();
+        if (ACTION_STOP_LISTENING.equals(action)) stopListening();
         return START_STICKY;
     }
 
@@ -160,6 +168,7 @@ public class ClockService extends Service {
         alarm = new TimerAlarm(this);
         torch = new Torch(this);
         speaker = new Speaker(this);
+        ear = new Ear(this);
         status = new StatusMonitor(this, this::onStatusChanged);
 
         view = new JarvisClockView(this, timer, status);
@@ -234,7 +243,7 @@ public class ClockService extends Service {
 
         @Override
         public boolean onSingleTapUp(MotionEvent e) {
-            tapUsed = ringing || menu != null || speaker.isSpeaking();
+            tapUsed = ringing || menu != null || speaker.isSpeaking() || ear.isListening();
             repeats = false;
             if (ringing) {
                 silence();
@@ -244,6 +253,7 @@ public class ClockService extends Service {
                 repeats = menu == before;
             } else {
                 speaker.stop();
+                stopListening();
             }
             return true;
         }
@@ -278,7 +288,7 @@ public class ClockService extends Service {
 
         @Override
         public void onLongPress(MotionEvent e) {
-            if (view == null || moved || ringing || menu != null) return;
+            if (view == null || moved || ringing || menu != null || ear.isListening()) return;
             longPressed = true;
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             openMenu();
@@ -304,6 +314,8 @@ public class ClockService extends Service {
 
     private void showQuickMenu() {
         List<MenuItem> items = new ArrayList<>();
+        items.add(new MenuItem("SPRECHEN", () -> launch(new Intent(this, ListenActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))));
         items.add(new MenuItem("TIMER", this::showTimerMenu).active(timer.isActive()).keepOpen());
         items.add(new MenuItem("ANSAGE", this::announceStatus));
         items.add(new MenuItem("LAUTER", () -> changeVolume(AudioManager.ADJUST_RAISE)).keepOpen());
@@ -314,15 +326,17 @@ public class ClockService extends Service {
             }).active(torch.isOn()));
         }
         List<FavoriteApps.App> apps = FavoriteApps.picked(this);
-        for (FavoriteApps.App app : apps) {
-            items.add(new MenuItem(app.label, app.icon(this), () -> launch(app.launchIntent())));
-        }
+        for (FavoriteApps.App app : apps) items.add(appItem(app));
         if (apps.isEmpty()) {
             items.add(new MenuItem("APPS\nWÄHLEN", () -> launch(new Intent(this, MainActivity.class)
                     .putExtra(MainActivity.EXTRA_PICK_APPS, true)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP))));
         }
         showMenu(items);
+    }
+
+    private MenuItem appItem(FavoriteApps.App app) {
+        return new MenuItem(app.label, app.icon(this), () -> launch(app.launchIntent()));
     }
 
     private void showTimerMenu() {
@@ -404,7 +418,7 @@ public class ClockService extends Service {
     }
 
     private void toast(String text) {
-        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, text, text.length() > 40 ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
     }
 
     // ---- Timer
@@ -444,6 +458,7 @@ public class ClockService extends Service {
     private void onTimerDone() {
         if (ringing || !timer.isDone(uptime())) return;
         closeMenu();
+        stopListening();
         ringing = true;
         view.setRinging(true);
         alarm.start();
@@ -501,12 +516,25 @@ public class ClockService extends Service {
     // ---- Speech
 
     private void announceStatus() {
-        if (getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+        if (isMuted()) {
             toast("Medienlautstärke ist auf 0");
             return;
         }
         speak(Announcements.status(System.currentTimeMillis(), uptime(), timer, status),
                 AudioAttributes.USAGE_MEDIA, "Keine deutsche Sprachausgabe gefunden");
+    }
+
+    private boolean isMuted() {
+        return getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_MUSIC) == 0;
+    }
+
+    /** Answers a voice command, in writing if the phone cannot speak. */
+    private void say(String text) {
+        if (isMuted()) {
+            toast(text);
+        } else {
+            speak(text, AudioAttributes.USAGE_MEDIA, text);
+        }
     }
 
     /** @param onFailure what to tell the user if it does not work, or null to keep quiet about it */
@@ -564,7 +592,123 @@ public class ClockService extends Service {
         AudioManager audio = getSystemService(AudioManager.class);
         return audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL
                 && audio.getMode() == AudioManager.MODE_NORMAL
-                && !ringing;
+                && !ringing && !ear.isListening();
+    }
+
+    // ---- Voice commands
+
+    private void listen() {
+        if (ringing) {
+            ListenActivity.close();
+            return;
+        }
+        closeMenu();
+        speaker.stop();
+        ear.listen(new Ear.Listener() {
+            @Override
+            public void onReady() {
+                view.setListening(true);
+            }
+
+            @Override
+            public void onHeard(List<String> guesses) {
+                stopListening();
+                obey(guesses);
+            }
+
+            @Override
+            public void onFailed(String reason) {
+                stopListening();
+                toast(reason);
+            }
+        });
+    }
+
+    private void stopListening() {
+        ear.stop();
+        view.setListening(false);
+        ListenActivity.close();
+    }
+
+    private void obey(List<String> guesses) {
+        VoiceCommand command = VoiceCommand.parse(guesses);
+        if (command == null) {
+            toast("Das kenne ich nicht: „" + guesses.get(0) + "“");
+            return;
+        }
+        switch (command.type) {
+            case OPEN:
+                openApp(command.apps);
+                break;
+            case TIMER:
+                startTimer(command.duration);
+                break;
+            case TIMER_STOP:
+                say(timer.isActive() ? "Timer beendet." : "Es läuft kein Timer.");
+                timer.stop();
+                onTimerChanged();
+                break;
+            case LIGHT_ON:
+                switchLight(true);
+                break;
+            case LIGHT_OFF:
+                switchLight(false);
+                break;
+            case LOUDER:
+                changeVolume(AudioManager.ADJUST_RAISE);
+                break;
+            case QUIETER:
+                changeVolume(AudioManager.ADJUST_LOWER);
+                break;
+            case TIME:
+                say(Announcements.time(System.currentTimeMillis()));
+                break;
+            case AGENDA:
+                say(checkSelfPermission(Manifest.permission.READ_CALENDAR)
+                        == PackageManager.PERMISSION_GRANTED
+                        ? Announcements.agenda(System.currentTimeMillis(), status.events)
+                        : "Ich darf deinen Kalender noch nicht lesen. Erlaube das in der App.");
+                break;
+        }
+    }
+
+    private void startTimer(long duration) {
+        if (duration == 0) {
+            say("Wie lange? Sag zum Beispiel: Timer 10 Minuten.");
+            return;
+        }
+        timer.startCountdown(duration, uptime());
+        onTimerChanged();
+        say(Announcements.timerStarted(duration));
+    }
+
+    private void switchLight(boolean on) {
+        if (torch.isOn() != on && !torch.toggle()) toast("Licht gerade nicht verfügbar");
+    }
+
+    private void openApp(List<String> names) {
+        // Reading the names of all apps takes a moment.
+        new Thread(() -> {
+            List<FavoriteApps.App> found = AppFinder.find(names, FavoriteApps.installed(this));
+            handler.post(() -> {
+                if (view != null) openFound(found, names.get(0));
+            });
+        }).start();
+    }
+
+    private void openFound(List<FavoriteApps.App> found, String name) {
+        if (found.isEmpty()) {
+            say("Ich finde keine App namens " + name + ".");
+        } else if (found.size() == 1) {
+            launch(found.get(0).launchIntent());
+        } else {
+            List<MenuItem> items = new ArrayList<>();
+            for (FavoriteApps.App app : found.subList(0, Math.min(found.size(), MAX_CHOICES))) {
+                items.add(appItem(app));
+            }
+            showMenu(items);
+            say("Welche meinst du?");
+        }
     }
 
     // ---- Window
@@ -645,6 +789,7 @@ public class ClockService extends Service {
     public void onDestroy() {
         if (view != null) {
             silence();
+            stopListening();
             speaker.stop();
             wakeUpAt(AlarmManager.RTC_WAKEUP, 0, ACTION_REMIND);
             timer.stop();

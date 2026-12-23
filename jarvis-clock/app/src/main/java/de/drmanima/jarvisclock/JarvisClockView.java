@@ -36,6 +36,7 @@ public class JarvisClockView extends View {
     private static final int ALARM = 0xFF69F0AE;
     private static final int EVENT = 0xFFC7A6FF;
     private static final int LOW = 0xFFFF5252;
+    private static final int LISTENING = 0xFFFFFFFF;
 
     private static final int BATTERY_SEGMENTS = 20;
     private static final long HALF_DAY = 12 * 60 * 60 * 1000L;
@@ -57,7 +58,9 @@ public class JarvisClockView extends View {
     private boolean collapsed;
     private boolean ringing;
     private boolean speaking;
-    private List<MenuItem> menu;
+    private boolean listening;
+    /** The items on show, or null. */
+    List<MenuItem> menu;
 
     // Center and radius of the current frame
     private float cx, cy, r;
@@ -103,6 +106,11 @@ public class JarvisClockView extends View {
         invalidate();
     }
 
+    void setListening(boolean listening) {
+        this.listening = listening;
+        invalidate();
+    }
+
     /** Items clockwise from the top, or null to show the clock again. */
     void setMenu(List<MenuItem> items) {
         menu = items;
@@ -145,11 +153,14 @@ public class JarvisClockView extends View {
             // The rim swells and fades like a voice.
             float swell = (float) Math.abs(Math.sin(uptime / 180.0) * Math.sin(uptime / 470.0));
             drawArc(c, 1f, 0, 360, 0.02f + 0.07f * swell, CYAN);
+        } else if (listening) {
+            float breath = (float) (0.5 + 0.5 * Math.sin(uptime / 250.0));
+            drawArc(c, 1f, 0, 360, 0.03f + 0.05f * breath, LISTENING);
         }
 
         if (collapsed) {
             drawBadge(c, now, uptime);
-            if (speaking) {
+            if (speaking || listening) {
                 postInvalidateOnAnimation();
                 return;
             }
@@ -248,6 +259,7 @@ public class JarvisClockView extends View {
 
         String date = dateFormat.format(new Date(now)).toUpperCase(Locale.getDefault());
         String second = ringing ? "TIPPEN = AUS"
+                : listening ? "ICH HÖRE ZU"
                 : timing && !timer.isRunning() ? "PAUSE " + time
                 : timing ? time + " UHR"
                 : date;
@@ -276,8 +288,8 @@ public class JarvisClockView extends View {
                     menu.get(i).active ? TIMER : CYAN);
 
             double a = Math.toRadians(i * step - 90);
-            float x = cx + (float) Math.cos(a) * r * 0.66f;
-            float y = cy + (float) Math.sin(a) * r * 0.66f;
+            float x = cx + (float) Math.cos(a) * r * 0.70f;
+            float y = cy + (float) Math.sin(a) * r * 0.70f;
             drawMenuItem(c, menu.get(i), x, y);
         }
 

@@ -8,10 +8,12 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.GregorianCalendar;
+import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -72,6 +74,30 @@ public class AnnouncementsTest {
                 Announcements.reminder(now, Collections.singletonList(dentist)));
         assertEquals("In 10 Minuten beginnt: Zahnarzt und dein Termin.",
                 Announcements.reminder(now, Arrays.asList(dentist, unnamed)));
+    }
+
+    @Test
+    public void answers() {
+        long now = at(23, 14, 5);
+        assertEquals("Es ist 14 Uhr 5.", Announcements.time(now));
+        assertEquals("Timer über 10 Minuten läuft.", Announcements.timerStarted(10 * MINUTE));
+        assertEquals("In den nächsten 24 Stunden hast du keinen Termin mit Uhrzeit.",
+                Announcements.agenda(now, Collections.emptyList()));
+        assertEquals("Heute um 15 Uhr: Zahnarzt. Morgen um 8 Uhr 30: ein Termin ohne Titel.",
+                Announcements.agenda(now, Arrays.asList(
+                        new StatusMonitor.Event(at(23, 15, 0), "Zahnarzt"),
+                        new StatusMonitor.Event(at(24, 8, 30), ""))));
+    }
+
+    @Test
+    public void aFullAgendaIsCutShort() {
+        long now = at(23, 8, 0);
+        List<StatusMonitor.Event> events = new ArrayList<>();
+        for (int i = 0; i < 6; i++) events.add(new StatusMonitor.Event(at(23, 10 + i, 0), "T" + i));
+        assertEquals("Heute um 10 Uhr: T0. Heute um 11 Uhr: T1. Heute um 12 Uhr: T2. Heute um 13 Uhr: T3."
+                + " Dazu 2 weitere.", Announcements.agenda(now, events));
+        assertEquals("Heute um 10 Uhr: T0. Heute um 11 Uhr: T1. Heute um 12 Uhr: T2. Heute um 13 Uhr: T3."
+                + " Dazu ein weiterer.", Announcements.agenda(now, events.subList(0, 5)));
     }
 
     private String say(long now) {

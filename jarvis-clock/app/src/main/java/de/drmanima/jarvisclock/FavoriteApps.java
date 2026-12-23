@@ -14,7 +14,7 @@ import java.text.Collator;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The apps the user picked for the quick menu. */
+/** The installed apps: their nicknames, and which of them the user picked for the quick menu. */
 final class FavoriteApps {
 
     static final int MAX = 4;
@@ -22,10 +22,13 @@ final class FavoriteApps {
     static final class App {
         final ComponentName component;
         final String label;
+        /** What the user calls it, or empty. */
+        final String nickname;
 
-        App(ComponentName component, String label) {
+        App(ComponentName component, String label, String nickname) {
             this.component = component;
             this.label = label;
+            this.nickname = nickname;
         }
 
         Intent launchIntent() {
@@ -55,7 +58,8 @@ final class FavoriteApps {
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
             ActivityInfo a = r.activityInfo;
             if (a.packageName.equals(context.getPackageName())) continue;
-            apps.add(new App(new ComponentName(a.packageName, a.name), r.loadLabel(pm).toString()));
+            ComponentName component = new ComponentName(a.packageName, a.name);
+            apps.add(new App(component, r.loadLabel(pm).toString(), nickname(context, component)));
         }
         Collator byName = Collator.getInstance();
         apps.sort((x, y) -> byName.compare(x.label, y.label));
@@ -72,7 +76,8 @@ final class FavoriteApps {
             if (component == null) continue;
             try {
                 apps.add(new App(component,
-                        pm.getActivityInfo(component, 0).loadLabel(pm).toString()));
+                        pm.getActivityInfo(component, 0).loadLabel(pm).toString(),
+                        nickname(context, component)));
             } catch (PackageManager.NameNotFoundException e) {
                 // Uninstalled since it was picked.
             }
@@ -84,6 +89,19 @@ final class FavoriteApps {
         List<String> names = new ArrayList<>();
         for (App app : apps) names.add(app.component.flattenToString());
         prefs(context).edit().putString("apps", TextUtils.join(",", names)).apply();
+    }
+
+    /** An empty nickname removes it. */
+    static void setNickname(Context context, ComponentName app, String nickname) {
+        prefs(context).edit().putString(nicknameKey(app), nickname.trim()).apply();
+    }
+
+    private static String nickname(Context context, ComponentName app) {
+        return prefs(context).getString(nicknameKey(app), "");
+    }
+
+    private static String nicknameKey(ComponentName app) {
+        return "nickname:" + app.flattenToString();
     }
 
     private static SharedPreferences prefs(Context context) {

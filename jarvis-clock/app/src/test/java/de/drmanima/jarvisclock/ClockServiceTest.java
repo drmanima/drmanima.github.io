@@ -16,14 +16,20 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
+import android.graphics.PointF;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
+import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.os.Vibrator;
 import android.provider.CalendarContract;
 import android.provider.Settings;
+import android.speech.RecognitionService;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.view.MotionEvent;
 import android.view.View;
@@ -39,13 +45,17 @@ import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowAlarmManager;
+import org.robolectric.shadows.ShadowAudioManager;
 import org.robolectric.shadows.ShadowCameraCharacteristics;
 import org.robolectric.shadows.ShadowPackageManager;
+import org.robolectric.shadows.ShadowSpeechRecognizer;
 import org.robolectric.shadows.ShadowTextToSpeech;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.shadows.ShadowWindowManagerImpl;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -175,7 +185,7 @@ public class ClockServiceTest {
     @Test
     public void timerRingsWhenDoneAndATapSilencesIt() {
         openPresets();
-        tapItem(0, 8); // 1 minute
+        tapItem("1 MIN");
         assertEquals(200, lp().width);
         wait(Duration.ofSeconds(58));
         assertFalse(isRinging());
@@ -192,7 +202,7 @@ public class ClockServiceTest {
     @Test
     public void unattendedTimerStopsRingingButKeepsItsNotification() {
         openPresets();
-        tapItem(0, 8);
+        tapItem("1 MIN");
         wait(Duration.ofSeconds(125));
         assertFalse(isRinging());
         assertNotNull(timerNotification());
@@ -202,7 +212,7 @@ public class ClockServiceTest {
     public void timerWakesASleepingPhone() {
         openPresets();
         long before = SystemClock.elapsedRealtime();
-        tapItem(2, 8); // 5 minutes
+        tapItem("5 MIN");
         assertEquals(1, alarms().size());
         long at = alarms().get(0).getTriggerAtMs();
         assertTrue("at " + (at - before), at - before >= 300_000 && at - before < 301_000);
@@ -214,15 +224,15 @@ public class ClockServiceTest {
     @Test
     public void pausedTimerDoesNotRing() {
         openPresets();
-        tapItem(0, 8);
+        tapItem("1 MIN");
         longPress();
-        tapItem(1, 4); // pause
+        tapItem("PAUSE");
         assertTrue(alarms().isEmpty());
         wait(Duration.ofMinutes(5));
         assertFalse(isRinging());
 
         longPress();
-        tapItem(1, 4); // resume
+        tapItem("WEITER");
         wait(Duration.ofMinutes(1));
         assertTrue(isRinging());
     }
@@ -230,9 +240,9 @@ public class ClockServiceTest {
     @Test
     public void extendedTimerRingsLater() {
         openPresets();
-        tapItem(0, 8);
+        tapItem("1 MIN");
         longPress();
-        tapItem(0, 4); // +1 minute
+        tapItem("+1 MIN");
         wait(Duration.ofSeconds(80));
         assertFalse(isRinging());
         wait(Duration.ofSeconds(40));
@@ -247,7 +257,7 @@ public class ClockServiceTest {
         openPresets();
         assertEquals(220, lp().width);
         assertOnScreen();
-        tapItem(7, 8); // stopwatch
+        tapItem("STOPP UHR");
         assertEquals(64, lp().width);
         assertEquals(400 - 64, lp().x);
         assertEquals(y, lp().y);
@@ -258,7 +268,7 @@ public class ClockServiceTest {
     public void timerSurvivesAKilledServiceButNotAReboot() {
         Settings.Global.putInt(service.get().getContentResolver(), Settings.Global.BOOT_COUNT, 7);
         openPresets();
-        tapItem(2, 8); // 5 minutes
+        tapItem("5 MIN");
         shadowOf(alarmManager()).getScheduledAlarms().clear();
 
         start(); // no destroy: the system killed the first service
@@ -273,7 +283,7 @@ public class ClockServiceTest {
     @Test
     public void closingTheClockStopsTheRinging() {
         openPresets();
-        tapItem(0, 8);
+        tapItem("1 MIN");
         wait(Duration.ofMinutes(1));
         assertTrue(isRinging());
         service.destroy();
@@ -287,10 +297,10 @@ public class ClockServiceTest {
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0);
         longPress();
         view().layout(0, 0, lp().width, lp().height);
-        for (int i = 0; i < 3; i++) quickTapItem(2, 5); // louder
+        for (int i = 0; i < 3; i++) quickTapItem("LAUTER");
         wait(Duration.ofSeconds(1));
         assertEquals(8, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
-        tapItem(3, 5); // quieter
+        tapItem("LEISER");
         assertEquals(7, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
 
         assertEquals("still open", 220, lp().width);
@@ -302,8 +312,8 @@ public class ClockServiceTest {
     public void doubleTapOnTimerDoesNotStartAPreset() {
         longPress();
         view().layout(0, 0, lp().width, lp().height);
-        quickTapItem(0, 5);
-        quickTapItem(0, 5);
+        quickTapItem("TIMER");
+        quickTapAt(110, 40); // the same place again, which is now a preset
         wait(Duration.ofSeconds(1));
         assertTrue(alarms().isEmpty());
         assertEquals(220, lp().width);
@@ -312,11 +322,11 @@ public class ClockServiceTest {
     @Test
     public void runningTimerStillLeadsToTheQuickMenu() {
         openPresets();
-        tapItem(0, 8);
+        tapItem("1 MIN");
         longPress();
-        tapItem(3, 4); // menu
-        tapItem(0, 5); // timer: back to its controls
-        tapItem(2, 4); // end
+        tapItem("MENÜ");
+        tapItem("TIMER"); // back to its controls
+        tapItem("ENDE");
         assertTrue(alarms().isEmpty());
         assertEquals(200, lp().width);
     }
@@ -325,11 +335,11 @@ public class ClockServiceTest {
     public void switchesTheLight() throws Exception {
         CameraManager cameras = restartWithFlash();
         longPress();
-        tapItem(4, 6);
+        tapItem("LICHT AN");
         assertTrue(shadowOf(cameras).getTorchMode("0"));
         assertEquals(200, lp().width);
         longPress();
-        tapItem(4, 6);
+        tapItem("LICHT AUS");
         assertFalse(shadowOf(cameras).getTorchMode("0"));
     }
 
@@ -337,34 +347,34 @@ public class ClockServiceTest {
     public void closingTheClockTurnsItsLightOff() throws Exception {
         CameraManager cameras = restartWithFlash();
         longPress();
-        tapItem(4, 6);
+        tapItem("LICHT AN");
         service.destroy();
         assertFalse(shadowOf(cameras).getTorchMode("0"));
     }
 
     @Test
     public void opensFavoriteApps() {
-        ComponentName mail = installApp("com.example.mail");
-        ComponentName maps = installApp("com.example.maps");
+        ComponentName mail = installApp("com.example.mail", "Mail");
+        ComponentName maps = installApp("com.example.maps", "Maps");
         assertEquals(2, FavoriteApps.installed(service.get()).size());
         FavoriteApps.pick(service.get(), FavoriteApps.installed(service.get()));
 
         longPress();
-        tapItem(5, 6);
+        tapItem("Maps");
         assertEquals(maps, nextActivity().getComponent());
         assertEquals(200, lp().width);
 
         shadowOf(service.get().getPackageManager()).removePackage("com.example.maps");
         shadowOf(service.get().getPackageManager()).removeActivity(maps);
         longPress();
-        tapItem(4, 5);
+        tapItem("Mail");
         assertEquals(mail, nextActivity().getComponent());
     }
 
     @Test
     public void withoutFavoritesTheMenuOffersToPickThem() {
         longPress();
-        tapItem(4, 5);
+        tapItem("APPS WÄHLEN");
         Intent intent = nextActivity();
         assertEquals(MainActivity.class.getName(), intent.getComponent().getClassName());
         assertTrue(intent.getBooleanExtra(MainActivity.EXTRA_PICK_APPS, false));
@@ -374,7 +384,7 @@ public class ClockServiceTest {
     public void announcesTheTimeOnRequest() {
         ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
         longPress();
-        tapItem(1, 5);
+        tapItem("ANSAGE");
         assertEquals(200, lp().width);
         String text = letSpeak();
         assertTrue(text, text.contains("Es ist ") && text.contains(" Uhr"));
@@ -384,7 +394,7 @@ public class ClockServiceTest {
     @Test
     public void aTapStopsTheAnnouncementAndNothingElse() {
         longPress();
-        tapItem(1, 5);
+        tapItem("ANSAGE");
         assertFalse(shadowOf(tts()).isShutdown());
         tap();
         assertTrue(shadowOf(tts()).isShutdown());
@@ -396,7 +406,7 @@ public class ClockServiceTest {
     @Test
     public void saysWhyItStaysSilent() {
         longPress();
-        tapItem(1, 5);
+        tapItem("ANSAGE");
         letSpeak(); // German is not installed
         assertEquals("Keine deutsche Sprachausgabe gefunden", ShadowToast.getTextOfLatestToast());
 
@@ -404,7 +414,7 @@ public class ClockServiceTest {
                 .setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
         TextToSpeech before = tts();
         longPress();
-        tapItem(1, 5);
+        tapItem("ANSAGE");
         assertEquals("Medienlautstärke ist auf 0", ShadowToast.getTextOfLatestToast());
         assertSame(before, tts());
     }
@@ -412,7 +422,7 @@ public class ClockServiceTest {
     @Test
     public void aHangingSpeechEngineIsGivenUp() {
         longPress();
-        tapItem(1, 5);
+        tapItem("ANSAGE");
         wait(Duration.ofSeconds(61));
         assertTrue(shadowOf(tts()).isShutdown());
     }
@@ -421,7 +431,7 @@ public class ClockServiceTest {
     public void announcesTheEndOfTheTimerWhileItRings() {
         ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
         openPresets();
-        tapItem(2, 8);
+        tapItem("5 MIN");
         wait(Duration.ofMinutes(5));
         assertEquals("Dein Timer über 5 Minuten ist abgelaufen.", letSpeak());
         assertTrue(isRinging());
@@ -431,7 +441,7 @@ public class ClockServiceTest {
     public void timerRingsWithoutAnnouncementIfSwitchedOff() {
         prefs().edit().putBoolean(ClockService.PREF_SPEAK_TIMER, false).apply();
         openPresets();
-        tapItem(0, 8);
+        tapItem("1 MIN");
         wait(Duration.ofMinutes(1));
         assertTrue(isRinging());
         assertNull(tts());
@@ -489,6 +499,295 @@ public class ClockServiceTest {
         assertEquals(ClockService.ACTION_REMIND, started.getAction());
     }
 
+    @Test
+    public void speakButtonOpensTheMicrophone() {
+        longPress();
+        tapItem("SPRECHEN");
+        assertEquals(200, lp().width);
+        assertEquals(ListenActivity.class.getName(), nextActivity().getComponent().getClassName());
+        assertNull("not before the microphone may be used", ShadowSpeechRecognizer.getLatestSpeechRecognizer());
+    }
+
+    @Test
+    public void listensInGermanAndIfPossibleOffline() {
+        listen();
+        Intent intent = recognizer().getLastRecognizerIntent();
+        assertEquals("de-DE", intent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE));
+        assertTrue(intent.getBooleanExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false));
+    }
+
+    @Test
+    public void asksTheInternetIfThePhoneCannotDoItAlone() {
+        listen();
+        fail(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE);
+        assertFalse(recognizer().getLastRecognizerIntent()
+                .getBooleanExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true));
+        hear("Timer 10 Minuten");
+        assertEquals(1, alarms().size());
+
+        listen();
+        assertFalse("remembers it", recognizer().getLastRecognizerIntent()
+                .getBooleanExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true));
+        fail(SpeechRecognizer.ERROR_NETWORK);
+        assertEquals("Die Spracherkennung ist nicht erreichbar", ShadowToast.getTextOfLatestToast());
+        assertTrue(recognizer().isDestroyed());
+    }
+
+    @Test
+    public void voiceStartsATimer() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        long before = SystemClock.elapsedRealtime();
+        listen();
+        hear("Dscharvis Timer 10 Minuten");
+        assertTrue(recognizer().isDestroyed());
+        assertEquals(before + 600_000, alarms().get(0).getTriggerAtMs(), 5_000);
+        assertEquals("Timer über 10 Minuten läuft.", letSpeak());
+    }
+
+    @Test
+    public void voiceStopsTheTimer() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        openPresets();
+        tapItem("5 MIN");
+        listen();
+        hear("Timer stopp");
+        assertTrue(alarms().isEmpty());
+        assertEquals("Timer beendet.", letSpeak());
+        listen();
+        hear("Timer stopp");
+        assertEquals("Es läuft kein Timer.", letSpeak());
+    }
+
+    @Test
+    public void asksHowLongTheTimerShouldRun() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        listen();
+        hear("Stell einen Timer");
+        assertTrue(alarms().isEmpty());
+        assertEquals("Wie lange? Sag zum Beispiel: Timer 10 Minuten.", letSpeak());
+    }
+
+    @Test
+    public void voiceOpensAnApp() throws Exception {
+        installApp("com.example.mail", "Mail");
+        ComponentName maps = installApp("com.example.maps", "Google Maps");
+        listen();
+        hear("öffne Mapps", "öffne Maps");
+        waitForApps();
+        assertEquals(maps, nextActivity().getComponent());
+    }
+
+    @Test
+    public void voiceOpensAnAppByItsNickname() throws Exception {
+        ComponentName bank = installApp("com.example.tan", "S-pushTAN");
+        FavoriteApps.setNickname(service.get(), bank, "Bank");
+        listen();
+        hear("öffne Bank");
+        waitForApps();
+        assertEquals(bank, nextActivity().getComponent());
+    }
+
+    @Test
+    public void letsTheUserChooseBetweenSimilarApps() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        installApp("com.example.maps", "Google Maps");
+        ComponentName go = installApp("com.example.go", "Maps Go");
+        listen();
+        hear("öffne Maps");
+        waitForApps();
+        assertNull(nextActivity());
+        assertEquals(Arrays.asList("Google Maps", "Maps Go"), menuLabels());
+        assertEquals("Welche meinst du?", letSpeak());
+        tapItem("Maps Go");
+        assertEquals(go, nextActivity().getComponent());
+        assertEquals(200, lp().width);
+    }
+
+    @Test
+    public void saysIfThereIsNoSuchApp() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        installApp("com.example.mail", "Mail");
+        listen();
+        hear("öffne Netflix");
+        waitForApps();
+        assertNull(nextActivity());
+        assertEquals("Ich finde keine App namens netflix.", letSpeak());
+    }
+
+    @Test
+    public void voiceSwitchesTheLight() throws Exception {
+        CameraManager cameras = restartWithFlash();
+        for (int i = 0; i < 2; i++) {
+            listen();
+            hear("Licht an");
+            assertTrue("stays on", shadowOf(cameras).getTorchMode("0"));
+        }
+        listen();
+        hear("Licht aus");
+        assertFalse(shadowOf(cameras).getTorchMode("0"));
+    }
+
+    @Test
+    public void saysIfThereIsNoLight() {
+        listen();
+        hear("Licht an");
+        assertEquals("Licht gerade nicht verfügbar", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void voiceChangesTheVolume() {
+        AudioManager audio = service.get().getSystemService(AudioManager.class);
+        listen();
+        hear("lauter");
+        assertEquals(6, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        listen();
+        hear("leiser");
+        assertEquals(5, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+    }
+
+    @Test
+    public void answersQuestions() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        listen();
+        hear("Wie spät ist es");
+        String text = letSpeak();
+        assertTrue(text, text.startsWith("Es ist ") && text.contains(" Uhr"));
+
+        listen();
+        hear("Was steht an");
+        assertEquals("Ich darf deinen Kalender noch nicht lesen. Erlaube das in der App.", letSpeak());
+
+        switchRemindersOn();
+        remindOfAppointmentIn(60 * 60);
+        listen();
+        hear("Was steht an");
+        text = letSpeak();
+        assertTrue(text, text.endsWith(": Zahnarzt."));
+    }
+
+    @Test
+    public void showsTheAnswerIfThePhoneIsMuted() {
+        service.get().getSystemService(AudioManager.class)
+                .setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
+        listen();
+        hear("Timer 10 Minuten");
+        assertNull(tts());
+        assertEquals("Timer über 10 Minuten läuft.", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void showsWhatItDidNotUnderstand() {
+        listen();
+        hear("Wie wird das Wetter");
+        assertEquals("Das kenne ich nicht: „Wie wird das Wetter“", ShadowToast.getTextOfLatestToast());
+        listen();
+        fail(SpeechRecognizer.ERROR_NO_MATCH);
+        assertEquals("Ich habe nichts verstanden", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void saysIfThePhoneHasNoSpeechRecognition() {
+        service.get().onStartCommand(new Intent(ClockService.ACTION_LISTEN), 0, 2);
+        assertNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer());
+        assertEquals("Keine Spracherkennung auf diesem Handy gefunden", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void aTapStopsListeningAndNothingElse() {
+        listen();
+        tap();
+        assertTrue(recognizer().isDestroyed());
+        assertEquals(200, lp().width);
+        tap();
+        assertEquals("the next tap collapses again", 64, lp().width);
+    }
+
+    @Test
+    public void leavingTheListeningScreenStopsListening() {
+        listen();
+        service.get().onStartCommand(new Intent(ClockService.ACTION_STOP_LISTENING), 0, 2);
+        assertTrue(recognizer().isDestroyed());
+    }
+
+    @Test
+    public void closingTheClockStopsListening() {
+        listen();
+        service.destroy();
+        assertTrue(recognizer().isDestroyed());
+    }
+
+    @Test
+    public void aHangingRecognizerIsGivenUp() {
+        listen();
+        wait(Duration.ofSeconds(21));
+        assertTrue(recognizer().isDestroyed());
+    }
+
+    @Test
+    public void theTimerRingsEvenWhileListening() {
+        openPresets();
+        tapItem("1 MIN");
+        wait(Duration.ofSeconds(50));
+        listen();
+        wait(Duration.ofSeconds(10));
+        assertTrue(recognizer().isDestroyed());
+        assertTrue(isRinging());
+    }
+
+    @Test
+    public void doesNotTalkWhileListening() throws Exception {
+        switchRemindersOn();
+        listen();
+        remindOfAppointmentIn(10 * 60 - 1);
+        assertNull(tts());
+    }
+
+    @Test
+    public void musicPausesWhileListening() {
+        ShadowAudioManager audio = shadowOf(service.get().getSystemService(AudioManager.class));
+        listen();
+        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, audio.getLastAudioFocusRequest().durationHint);
+        assertNull(audio.getLastAbandonedAudioFocusRequest());
+        hear("lauter");
+        assertNotNull(audio.getLastAbandonedAudioFocusRequest());
+    }
+
+    /** What {@link ListenActivity} does once it is visible. */
+    private void listen() {
+        ShadowPackageManager pm = shadowOf(service.get().getPackageManager());
+        ComponentName google = new ComponentName("com.example.google", "Recognition");
+        pm.addServiceIfNotPresent(google);
+        pm.addIntentFilterForService(google, new IntentFilter(RecognitionService.SERVICE_INTERFACE));
+        service.get().onStartCommand(new Intent(ClockService.ACTION_LISTEN), 0, 2);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private ShadowSpeechRecognizer recognizer() {
+        return shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer());
+    }
+
+    /** The recognizer understands one of these. */
+    private void hear(String... guesses) {
+        Bundle results = new Bundle();
+        results.putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION,
+                new ArrayList<>(Arrays.asList(guesses)));
+        recognizer().triggerOnResults(results);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private void fail(int error) {
+        recognizer().triggerOnError(error);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** The names of the apps are read in the background. */
+    private void waitForApps() throws InterruptedException {
+        for (int i = 0; i < 10; i++) {
+            Thread.sleep(20);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
     private void switchRemindersOn() {
         shadowOf(RuntimeEnvironment.getApplication())
                 .grantPermissions(Manifest.permission.READ_CALENDAR);
@@ -529,7 +828,7 @@ public class ClockServiceTest {
 
     private void openPresets() {
         longPress();
-        tapItem(0, 5);
+        tapItem("TIMER");
     }
 
     private CameraManager restartWithFlash() throws Exception {
@@ -544,10 +843,12 @@ public class ClockServiceTest {
         return cameras;
     }
 
-    private ComponentName installApp(String name) {
+    private ComponentName installApp(String name, String label) {
         ComponentName component = new ComponentName(name, name + ".Main");
         ShadowPackageManager pm = shadowOf(service.get().getPackageManager());
-        pm.addActivityIfNotPresent(component);
+        ActivityInfo info = pm.addActivityIfNotPresent(component);
+        info.nonLocalizedLabel = label;
+        pm.addOrUpdateActivity(info);
         IntentFilter launcher = new IntentFilter(Intent.ACTION_MAIN);
         launcher.addCategory(Intent.CATEGORY_LAUNCHER);
         pm.addIntentFilterForActivity(component, launcher);
@@ -558,9 +859,12 @@ public class ClockServiceTest {
         return shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
     }
 
-    private void quickTapItem(int index, int count) {
-        double angle = 2 * Math.PI * index / count;
-        float x = 110 + 70 * (float) Math.sin(angle), y = 110 - 70 * (float) Math.cos(angle);
+    private void quickTapItem(String label) {
+        PointF p = positionOf(label);
+        quickTapAt(p.x, p.y);
+    }
+
+    private void quickTapAt(float x, float y) {
         touch(MotionEvent.ACTION_DOWN, x, y);
         touch(MotionEvent.ACTION_UP, x, y);
         wait(Duration.ofMillis(100));
@@ -572,10 +876,24 @@ public class ClockServiceTest {
         touch(MotionEvent.ACTION_UP, 0, 0);
     }
 
-    /** Taps the middle of a menu sector; item 0 is at the top. */
-    private void tapItem(int index, int count) {
-        double angle = 2 * Math.PI * index / count;
-        tapAt(110 + 70 * (float) Math.sin(angle), 110 - 70 * (float) Math.cos(angle));
+    private void tapItem(String label) {
+        PointF p = positionOf(label);
+        tapAt(p.x, p.y);
+    }
+
+    /** The middle of the menu sector with this label; the first one is at the top. */
+    private PointF positionOf(String label) {
+        List<String> labels = menuLabels();
+        assertTrue(label + " is not in " + labels, labels.contains(label));
+        double angle = 2 * Math.PI * labels.indexOf(label) / labels.size();
+        return new PointF(110 + 70 * (float) Math.sin(angle), 110 - 70 * (float) Math.cos(angle));
+    }
+
+    private List<String> menuLabels() {
+        List<String> labels = new ArrayList<>();
+        List<MenuItem> menu = ((JarvisClockView) view()).menu;
+        if (menu != null) for (MenuItem item : menu) labels.add(item.label.replace('\n', ' '));
+        return labels;
     }
 
     private void tapAt(float x, float y) {

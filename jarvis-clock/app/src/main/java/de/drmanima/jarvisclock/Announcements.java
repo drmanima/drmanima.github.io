@@ -6,6 +6,8 @@ import java.util.List;
 /** The German sentences the clock speaks. */
 final class Announcements {
 
+    private static final int AGENDA_MAX = 4;
+
     private Announcements() { }
 
     /** Everything the clock knows right now, most important first. */
@@ -14,7 +16,7 @@ final class Announcements {
         int hour = calendar(now).get(Calendar.HOUR_OF_DAY);
         s.append(hour >= 5 && hour < 11 ? "Guten Morgen."
                 : hour >= 11 && hour < 18 ? "Guten Tag." : "Guten Abend.");
-        s.append(" Es ist ").append(time(now)).append('.');
+        s.append(' ').append(time(now));
 
         if (timer.mode() == ClockTimer.Mode.COUNTDOWN) {
             String left = duration(timer.remaining(uptime));
@@ -25,13 +27,13 @@ final class Announcements {
         }
         if (status.eventAt > now) {
             s.append(" Dein nächster Termin ").append(day(now, status.eventAt))
-                    .append(" um ").append(time(status.eventAt));
+                    .append(" um ").append(clock(status.eventAt));
             if (!status.eventTitle.isEmpty()) s.append(": ").append(status.eventTitle);
             s.append('.');
         }
         if (status.alarmAt > now) {
             s.append(" Der Wecker klingelt ").append(day(now, status.alarmAt))
-                    .append(" um ").append(time(status.alarmAt)).append('.');
+                    .append(" um ").append(clock(status.alarmAt)).append('.');
         }
         if (status.battery >= 0) {
             s.append(status.charging ? " Der Akku lädt und ist bei "
@@ -39,6 +41,28 @@ final class Announcements {
                     : " Der Akku ist bei ").append(status.battery).append(" Prozent.");
         }
         return s.toString();
+    }
+
+    static String time(long now) {
+        return "Es ist " + clock(now) + ".";
+    }
+
+    static String timerStarted(long total) {
+        return "Timer über " + duration(total) + " läuft.";
+    }
+
+    /** The next appointments; nobody wants to listen to more than a few. */
+    static String agenda(long now, List<StatusMonitor.Event> events) {
+        if (events.isEmpty()) return "In den nächsten 24 Stunden hast du keinen Termin mit Uhrzeit.";
+        StringBuilder s = new StringBuilder();
+        for (StatusMonitor.Event e : events.subList(0, Math.min(events.size(), AGENDA_MAX))) {
+            s.append(day(now, e.begin).equals("heute") ? "Heute" : "Morgen")
+                    .append(" um ").append(clock(e.begin)).append(": ")
+                    .append(e.title.isEmpty() ? "ein Termin ohne Titel" : e.title).append(". ");
+        }
+        int more = events.size() - AGENDA_MAX;
+        if (more > 0) s.append("Dazu ").append(more == 1 ? "ein weiterer." : more + " weitere.");
+        return s.toString().trim();
     }
 
     static String timerDone(long total) {
@@ -57,7 +81,7 @@ final class Announcements {
     }
 
     /** "14 Uhr 5", as a speech engine reads it best. */
-    private static String time(long at) {
+    private static String clock(long at) {
         Calendar c = calendar(at);
         int minute = c.get(Calendar.MINUTE);
         return c.get(Calendar.HOUR_OF_DAY) + " Uhr" + (minute == 0 ? "" : " " + minute);

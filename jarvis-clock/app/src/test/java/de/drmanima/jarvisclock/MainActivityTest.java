@@ -10,6 +10,8 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Looper;
+import android.view.View;
+import android.widget.EditText;
 import android.widget.ListView;
 
 import org.junit.Test;
@@ -20,6 +22,8 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowPackageManager;
+
+import java.util.ArrayList;
 
 @RunWith(RobolectricTestRunner.class)
 // Not 34: creating an activity there needs classes newer than compileSdk 34.
@@ -55,6 +59,40 @@ public class MainActivityTest {
             picked.append(app.component.getPackageName().substring(12));
         }
         assertEquals("bcdf", picked.toString());
+    }
+
+    @Test
+    public void givesAnAppANickname() throws Exception {
+        ComponentName app = new ComponentName("com.example.tan", "com.example.tan.Main");
+        ShadowPackageManager pm = shadowOf(RuntimeEnvironment.getApplication().getPackageManager());
+        IntentFilter launcher = new IntentFilter(Intent.ACTION_MAIN);
+        launcher.addCategory(Intent.CATEGORY_LAUNCHER);
+        pm.addActivityIfNotPresent(app);
+        pm.addIntentFilterForActivity(app, launcher);
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+
+        nameFirstApp(activity, " Bank ");
+        assertEquals("Bank", FavoriteApps.installed(activity).get(0).nickname);
+        assertTrue(nameFirstApp(activity, "").contains("„Bank“"));
+        assertEquals("", FavoriteApps.installed(activity).get(0).nickname);
+    }
+
+    /** Returns the app's line in the list. */
+    private String nameFirstApp(MainActivity activity, String nickname) throws Exception {
+        ShadowAlertDialog.reset();
+        ArrayList<View> buttons = new ArrayList<>();
+        activity.findViewById(android.R.id.content)
+                .findViewsWithText(buttons, "Spitznamen für Apps", View.FIND_VIEWS_WITH_TEXT);
+        buttons.get(0).performClick();
+        ListView list = awaitDialog().getListView();
+        String line = list.getItemAtPosition(0).toString();
+        shadowOf(list).performItemClick(0);
+        shadowOf(Looper.getMainLooper()).idle();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        ((EditText) dialog.findViewById(android.R.id.edit)).setText(nickname);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        return line;
     }
 
     private AlertDialog awaitDialog() throws InterruptedException {
