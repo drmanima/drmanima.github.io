@@ -34,8 +34,12 @@ public class MainActivity extends Activity {
     /** Set to go straight to the choice of apps for the quick menu. */
     static final String EXTRA_PICK_APPS = "pickApps";
 
+    private static final int REQUEST_MICROPHONE = 3;
+
     private TextView status;
     private Button calendar;
+    /** Missing on phones that are too old for it. */
+    private Switch wakeWord;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,9 +88,13 @@ public class MainActivity extends Activity {
         Switch speakEvents = speechSwitch("Termine 10 Minuten vorher ansagen",
                 ClockService.PREF_SPEAK_EVENTS, false);
 
+        if (Build.VERSION.SDK_INT >= ClockService.WAKE_WORD_SDK) {
+            wakeWord = speechSwitch("Auf „Hey Jarvis“ hören", ClockService.PREF_WAKE_WORD, false);
+        }
+
         TextView help = new TextView(this);
         help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nTippen während einer Ansage = Ruhe\nBenachrichtigung antippen = beenden"
-                + "\n\nNach SPRECHEN im Schnellmenü zum Beispiel:\n„Öffne Maps“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“");
+                + "\n\nNach SPRECHEN im Schnellmenü oder nach „Hey Jarvis“ und dem Ton zum Beispiel:\n„Öffne Maps“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
@@ -100,6 +108,7 @@ public class MainActivity extends Activity {
         root.addView(nicknames);
         root.addView(speakTimer);
         root.addView(speakEvents);
+        if (wakeWord != null) root.addView(wakeWord);
         root.addView(help);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -122,6 +131,28 @@ public class MainActivity extends Activity {
                 : "Bitte erlaube \"Über anderen Apps einblenden\".");
         calendar.setVisibility(checkSelfPermission(Manifest.permission.READ_CALENDAR)
                 == PackageManager.PERMISSION_GRANTED ? View.GONE : View.VISIBLE);
+        updateClock();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request != REQUEST_MICROPHONE || mayUseMicrophone()) return;
+        // Android may refuse right away, while the switch is still reporting its change.
+        getSharedPreferences(ClockService.PREFS, MODE_PRIVATE).edit()
+                .putBoolean(ClockService.PREF_WAKE_WORD, false).apply();
+        wakeWord.setChecked(false);
+        Toast.makeText(this, "Ohne Mikrofon kann die Uhr nicht auf ihren Namen hören.",
+                Toast.LENGTH_LONG).show();
+    }
+
+    private boolean mayUseMicrophone() {
+        return checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Only while the app is visible, Android lets the clock use the microphone from then on. */
+    private void updateClock() {
+        if (ClockService.running) startForegroundService(new Intent(this, ClockService.class));
     }
 
     private Switch speechSwitch(String text, String key, boolean byDefault) {
@@ -136,6 +167,12 @@ public class MainActivity extends Activity {
             prefs.edit().putBoolean(key, on).apply();
             if (on && key.equals(ClockService.PREF_SPEAK_EVENTS)) {
                 requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, 2);
+            }
+            if (key.equals(ClockService.PREF_WAKE_WORD)) {
+                if (on && !mayUseMicrophone()) {
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_MICROPHONE);
+                }
+                updateClock();
             }
         });
         return view;

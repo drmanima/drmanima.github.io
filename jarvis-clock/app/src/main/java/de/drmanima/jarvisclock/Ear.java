@@ -16,8 +16,9 @@ import android.util.Log;
 import java.util.List;
 
 /**
- * Listens to one German sentence with the phone's own speech recognition. It only works while one
- * of the app's activities is visible, see {@link ListenActivity}.
+ * Listens to one German sentence with the phone's own speech recognition. It only works while the
+ * app may use the microphone: while {@link ListenActivity} is visible or the clock's service waits
+ * for its name.
  */
 final class Ear {
 
@@ -29,7 +30,8 @@ final class Ear {
         /** @param guesses what the user may have said, likeliest first; never empty */
         void onHeard(List<String> guesses);
 
-        void onFailed(String reason);
+        /** @param denied Android did not let the app use the microphone */
+        void onFailed(String reason, boolean denied);
     }
 
     private static final long TIMEOUT = 20_000;
@@ -57,7 +59,7 @@ final class Ear {
     void listen(Listener listener) {
         stop();
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-            listener.onFailed("Keine Spracherkennung auf diesem Handy gefunden");
+            listener.onFailed("Keine Spracherkennung auf diesem Handy gefunden", false);
             return;
         }
         audio.requestAudioFocus(focus);
@@ -121,7 +123,8 @@ final class Ear {
             if (current != this) return;
             Log.w("JarvisClock", "Speech recognition failed: " + error);
             stop();
-            listener.onFailed(reason(error));
+            listener.onFailed(reason(error),
+                    error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS);
         }
 
         @Override

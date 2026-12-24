@@ -3,6 +3,7 @@ package de.drmanima.jarvisclock;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.AlarmManager;
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -19,10 +20,12 @@ import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -55,6 +58,13 @@ public class ClockService extends Service {
     static final String PREFS = "clock";
     static final String PREF_SPEAK_TIMER = "speakTimer";
     static final String PREF_SPEAK_EVENTS = "speakEvents";
+    static final String PREF_WAKE_WORD = "wakeWord";
+
+    /** Before Android 10, waiting for the name would block the microphone for all other apps. */
+    static final int WAKE_WORD_SDK = 29;
+
+    /** Whether the clock is on the screen. */
+    static boolean running;
 
     private static final String CHANNEL = "clock";
     private static final String CHANNEL_TIMER = "timer";
@@ -92,6 +102,9 @@ public class ClockService extends Service {
     private Torch torch;
     private Speaker speaker;
     private Ear ear;
+    private WakeWordListener wakeWord;
+    /** The user wants the clock to wait for its name, and Android allows it. */
+    private boolean mayWaitForName;
     private int sizeIndex;
     private boolean collapsed;
     /** The items on show, or null while the clock shows the time. */
@@ -113,6 +126,13 @@ public class ClockService extends Service {
     }
 
     @Override
+    public void onCreate() {
+        super.onCreate();
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        running = true;
+    }
+
+    @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_STOP.equals(action)) {
@@ -128,8 +148,9 @@ public class ClockService extends Service {
         }
         if (ACTION_TIMER_DONE.equals(action)) onTimerDone();
         if (ACTION_SILENCE.equals(action)) silence();
-        if (ACTION_LISTEN.equals(action)) listen();
+        if (ACTION_LISTEN.equals(action)) listen(false);
         if (ACTION_STOP_LISTENING.equals(action)) stopListening();
+        updateWakeWord();
         return START_STICKY;
     }
 
@@ -138,19 +159,48 @@ public class ClockService extends Service {
         nm.createNotificationChannel(new NotificationChannel(
                 CHANNEL, "Schwebende Uhr", NotificationManager.IMPORTANCE_MIN));
 
-        Notification n = new Notification.Builder(this, CHANNEL)
+        int type = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
+        boolean hadMicrophone = mayWaitForName;
+        mayWaitForName = Build.VERSION.SDK_INT >= WAKE_WORD_SDK
+                && prefs.getBoolean(PREF_WAKE_WORD, false)
+                && isAllowed(Manifest.permission.RECORD_AUDIO);
+        if (mayWaitForName) {
+            try {
+                showNotification(notification("Hört auf „Hey Jarvis“"),
+                        type | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+                return;
+            } catch (SecurityException e) {
+                // Android refuses it in the background, but does not take back what it has granted.
+                if (hadMicrophone) return;
+                // Restarted by the system. It works again once the user opens the app.
+                Log.w("JarvisClock", "No microphone in the background", e);
+                mayWaitForName = false;
+            }
+        }
+        showNotification(notification("Jarvis Uhr aktiv"), type);
+    }
+
+    private Notification notification(String title) {
+        return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("Jarvis Uhr aktiv")
+                .setContentTitle(title)
                 .setContentText("Antippen zum Beenden")
                 .setContentIntent(serviceIntent(ACTION_STOP))
                 .setOngoing(true)
                 .build();
+    }
 
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    /** @param type what the service needs from Android while it runs */
+    void showNotification(Notification notification, int type) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIFICATION, notification, type);
         } else {
-            startForeground(NOTIFICATION, n);
+            startForeground(NOTIFICATION, notification);
         }
+    }
+
+    private boolean isAllowed(String permission) {
+        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
     private PendingIntent serviceIntent(String action) {
@@ -161,7 +211,6 @@ public class ClockService extends Service {
     @SuppressLint("ClickableViewAccessibility")
     private void showOverlay() {
         wm = getSystemService(WindowManager.class);
-        prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         sizeIndex = prefs.getInt("size", 1);
         collapsed = prefs.getBoolean("collapsed", false);
         timer.load(prefs, bootCount());
@@ -169,6 +218,7 @@ public class ClockService extends Service {
         torch = new Torch(this);
         speaker = new Speaker(this);
         ear = new Ear(this);
+        wakeWord = new WakeWordListener(this, this::onNameHeard);
         status = new StatusMonitor(this, this::onStatusChanged);
 
         view = new JarvisClockView(this, timer, status);
@@ -314,8 +364,7 @@ public class ClockService extends Service {
 
     private void showQuickMenu() {
         List<MenuItem> items = new ArrayList<>();
-        items.add(new MenuItem("SPRECHEN", () -> launch(new Intent(this, ListenActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))));
+        items.add(new MenuItem("SPRECHEN", this::openMicrophoneScreen));
         items.add(new MenuItem("TIMER", this::showTimerMenu).active(timer.isActive()).keepOpen());
         items.add(new MenuItem("ANSAGE", this::announceStatus));
         items.add(new MenuItem("LAUTER", () -> changeVolume(AudioManager.ADJUST_RAISE)).keepOpen());
@@ -464,6 +513,7 @@ public class ClockService extends Service {
         alarm.start();
         showTimerNotification();
         handler.postDelayed(endRinging, RING_TIMEOUT);
+        updateWakeWord();
         if (prefs.getBoolean(PREF_SPEAK_TIMER, true)) {
             speak(Announcements.timerDone(timer.total()), AudioAttributes.USAGE_ALARM, null);
         }
@@ -484,6 +534,7 @@ public class ClockService extends Service {
         view.setRinging(false);
         timer.stop();
         onTimerChanged();
+        updateWakeWord();
     }
 
     /** The clock is hidden on the lock screen, so the timer can be silenced from here, too. */
@@ -559,6 +610,7 @@ public class ClockService extends Service {
         if (view == null) return;
         view.invalidate();
         remindOfAppointments();
+        updateWakeWord();
     }
 
     /** Announces appointments that are due and plans to wake up for the one after them. */
@@ -597,13 +649,50 @@ public class ClockService extends Service {
 
     // ---- Voice commands
 
-    private void listen() {
+    /** Waits for "Hey Jarvis", but only when it is worth the battery and nothing else listens. */
+    private void updateWakeWord() {
+        boolean awake = getSystemService(PowerManager.class).isInteractive() || status.charging;
+        if (mayWaitForName && awake && !ringing && !ear.isListening()) {
+            wakeWord.start();
+        } else {
+            wakeWord.stop();
+        }
+    }
+
+    private void onNameHeard() {
+        if (getSystemService(AudioManager.class).getMode() != AudioManager.MODE_NORMAL) {
+            // In a call, the user is talking to someone else.
+            updateWakeWord();
+            return;
+        }
+        beep();
+        listen(true);
+    }
+
+    private void beep() {
+        try {
+            ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 80);
+            tone.startTone(ToneGenerator.TONE_PROP_ACK, 200);
+            handler.postDelayed(tone::release, 500);
+        } catch (RuntimeException e) {
+            // The clock also shows that it is listening.
+            Log.w("JarvisClock", "Cannot beep", e);
+        }
+    }
+
+    private void openMicrophoneScreen() {
+        launch(new Intent(this, ListenActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    /** @param byName without {@link ListenActivity} in front, which comes to help if necessary */
+    private void listen(boolean byName) {
         if (ringing) {
             ListenActivity.close();
             return;
         }
         closeMenu();
         speaker.stop();
+        wakeWord.stop();
         ear.listen(new Ear.Listener() {
             @Override
             public void onReady() {
@@ -617,9 +706,13 @@ public class ClockService extends Service {
             }
 
             @Override
-            public void onFailed(String reason) {
+            public void onFailed(String reason, boolean denied) {
                 stopListening();
-                toast(reason);
+                if (denied && byName) {
+                    openMicrophoneScreen();
+                } else {
+                    toast(reason);
+                }
             }
         });
     }
@@ -628,12 +721,20 @@ public class ClockService extends Service {
         ear.stop();
         view.setListening(false);
         ListenActivity.close();
+        updateWakeWord();
     }
 
     private void obey(List<String> guesses) {
         VoiceCommand command = VoiceCommand.parse(guesses);
         if (command == null) {
             toast("Das kenne ich nicht: „" + guesses.get(0) + "“");
+            return;
+        }
+        boolean isPrivate = command.type == VoiceCommand.Type.OPEN
+                || command.type == VoiceCommand.Type.AGENDA;
+        if (isPrivate && getSystemService(KeyguardManager.class).isDeviceLocked()) {
+            // Anyone nearby could have said it.
+            say("Entsperre dafür zuerst dein Handy.");
             return;
         }
         switch (command.type) {
@@ -664,8 +765,7 @@ public class ClockService extends Service {
                 say(Announcements.time(System.currentTimeMillis()));
                 break;
             case AGENDA:
-                say(checkSelfPermission(Manifest.permission.READ_CALENDAR)
-                        == PackageManager.PERMISSION_GRANTED
+                say(isAllowed(Manifest.permission.READ_CALENDAR)
                         ? Announcements.agenda(System.currentTimeMillis(), status.events)
                         : "Ich darf deinen Kalender noch nicht lesen. Erlaube das in der App.");
                 break;
@@ -787,9 +887,12 @@ public class ClockService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
+        mayWaitForName = false;
         if (view != null) {
             silence();
             stopListening();
+            wakeWord.close();
             speaker.stop();
             wakeUpAt(AlarmManager.RTC_WAKEUP, 0, ACTION_REMIND);
             timer.stop();

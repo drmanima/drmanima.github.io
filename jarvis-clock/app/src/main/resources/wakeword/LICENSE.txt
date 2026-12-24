@@ -1,0 +1,6 @@
+The three models in this folder come unchanged from openWakeWord 0.5.1 by David Scripka
+(https://github.com/dscripka/openWakeWord); hey_jarvis_v0.1.onnx was renamed to hey_jarvis.onnx.
+
+They are licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(https://creativecommons.org/licenses/by-nc-sa/4.0/). An app that contains them must therefore not
+be sold or otherwise used commercially.

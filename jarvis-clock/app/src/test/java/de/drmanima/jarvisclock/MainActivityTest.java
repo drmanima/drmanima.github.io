@@ -1,24 +1,32 @@
 package de.drmanima.jarvisclock;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.os.Looper;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.Switch;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowPackageManager;
@@ -75,6 +83,72 @@ public class MainActivityTest {
         assertEquals("Bank", FavoriteApps.installed(activity).get(0).nickname);
         assertTrue(nameFirstApp(activity, "").contains("„Bank“"));
         assertEquals("", FavoriteApps.installed(activity).get(0).nickname);
+    }
+
+    @Test
+    @Config(sdk = 33)
+    public void listeningForTheNameNeedsTheMicrophone() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        Switch wake = wakeSwitch(controller.get());
+        assertFalse(wake.isChecked());
+
+        wake.performClick();
+        assertArrayEquals(new String[]{Manifest.permission.RECORD_AUDIO},
+                shadowOf(controller.get()).getLastRequestedPermission().requestedPermissions);
+        controller.get().onRequestPermissionsResult(
+                shadowOf(controller.get()).getLastRequestedPermission().requestCode,
+                new String[]{Manifest.permission.RECORD_AUDIO}, new int[]{PackageManager.PERMISSION_DENIED});
+        assertFalse("off again without the permission", wake.isChecked());
+        assertFalse(isWakeWordOn());
+
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO);
+        wake.performClick();
+        assertTrue(wake.isChecked());
+        assertTrue(isWakeWordOn());
+    }
+
+    @Test
+    @Config(sdk = 33)
+    public void aRunningClockLearnsOfTheChange() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO);
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        wakeSwitch(controller.get()).performClick();
+        assertNull("the clock is not running", nextService());
+
+        ServiceController<ClockService> clock = Robolectric.buildService(ClockService.class).create();
+        wakeSwitch(controller.get()).performClick();
+        assertEquals(ClockService.class.getName(), nextService().getComponent().getClassName());
+        controller.pause().resume();
+        assertEquals("opening the app gives the clock the microphone back",
+                ClockService.class.getName(), nextService().getComponent().getClassName());
+
+        clock.destroy();
+        controller.pause().resume();
+        assertNull(nextService());
+    }
+
+    @Test
+    @Config(sdk = 28)
+    public void oldPhonesCannotListenForTheName() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        assertNull(wakeSwitch(activity));
+    }
+
+    private Switch wakeSwitch(MainActivity activity) {
+        ArrayList<View> found = new ArrayList<>();
+        activity.findViewById(android.R.id.content)
+                .findViewsWithText(found, "Auf „Hey Jarvis“ hören", View.FIND_VIEWS_WITH_TEXT);
+        return found.isEmpty() ? null : (Switch) found.get(0);
+    }
+
+    private boolean isWakeWordOn() {
+        return RuntimeEnvironment.getApplication()
+                .getSharedPreferences(ClockService.PREFS, Context.MODE_PRIVATE)
+                .getBoolean(ClockService.PREF_WAKE_WORD, false);
+    }
+
+    private Intent nextService() {
+        return shadowOf(RuntimeEnvironment.getApplication()).getNextStartedService();
     }
 
     /** Returns the app's line in the list. */
