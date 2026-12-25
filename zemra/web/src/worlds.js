@@ -87,7 +87,7 @@ export function makeWorlds(shared, songs) {
     void main(){ float z=mod(aS.x*${DEPTH}.+uTravel,${DEPTH}.); float a=aS.y,b=aS.z,side=aS.w;
       // height, width, distance from the middle, for every world
       float ht=5.+26.*b*b*b+6.*a, wt=2.2+2.4*b, xt=9.+a*34.;
-      float post=step(.80,b), hg=post*7.5, wg=.14, xg=7.9+a*.2, zg=floor(aS.x*24.)*${(DEPTH / 24).toFixed(4)};
+      float post=step(.80,b), hg=post*7.5, wg=.26, xg=7.9+a*.2, zg=floor(aS.x*24.)*${(DEPTH / 24).toFixed(4)};
       float hf=(1.-smoothstep(.0,.8,b))*9.+1.2, wf=1.5+2.2*a, xf=6.8+a*24.;
       float hk=3.5+13.*step(.45,b)*b, wk=3.4+4.5*b, xk=9.5+a*26.;
       float s0=uW[0],s1=uW[1],s2=uW[2],s3=uW[3], sum=max(.0001,s0+s1+s2+s3);
@@ -95,9 +95,6 @@ export function makeWorlds(shared, songs) {
       z=mix(z,mod(zg+uTravel,${DEPTH}.),step(.5,s1));
       float beat=(1.+uBeat*.05*s0*step(.5,b));
       vec3 p=position*vec3(w,h*beat,w); float lean=s2*(a-.5)*.5; p.x+=lean*p.y; p.x+=side*x+side*w*.5;
-      // the arm of a lamp post
-      p.x-=side*s1*post*step(.5,position.y)*step(position.x*side,0.)*1.7*step(.5,s1);
-      p.y=mix(p.y,p.y+(position.y-1.)*0.,s1);
       p+=vec3(0.,${FLOOR.toFixed(1)},z-${DEPTH - 14}.);
       vL=position; vN=normal; vS=vec2(a,b); vH=h; vW=p; vPost=post; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`, /* glsl */`
     varying vec3 vL,vN,vW; varying vec2 vS; varying float vH,vPost;
@@ -108,7 +105,7 @@ export function makeWorlds(shared, songs) {
       float eq=step(vL.y,.25+.75*fract(vS.x*7.)*(.35+uBeat*.9));
       float edge=smoothstep(.47,.5,max(abs(across),step(.5,abs(vN.y))*.5));
       c+=uW[0]*(mix(uMain,uLight,r*r)*on*pane*(.28+.55*fract(r*13.)+eq*uBeat*.6)*smoothstep(130.,30.,dist)*1.1+uMain*edge*side*.35+uSecond*.16*(1.-vL.y));
-      c+=uW[1]*(uSecond*smoothstep(.93,.97,vL.y)*(1.8+uBeat)+uMain*.12);
+      c+=uW[1]*(uSecond*smoothstep(.90,.93,vL.y)*(2.6+uBeat*1.5)+uMain*.12);
       c+=uW[2]*(uMain*pow(1.-vL.y,3.)*(.7+uBeat*.5)+uSecond*.12*n2(vec2(across*4.,y*2.))+uMain*smoothstep(.06,.0,abs(fbm(vec2(across*2.+vS.x*9.,y*.7))-.5))*.55*(1.-vL.y));
       float seam=smoothstep(.06,.0,abs(fract(y*.5)-.5)*2.-.0)*.0; float hole=smoothstep(.045,.03,length(vec2(fract(across*3.)-.5,(fract(y*.5)-.5)*2.)));
       c+=uW[3]*(uFar*.9*n2(vec2(across*9.,y*1.3))+uMain*.17*abs(vN.z)*(.6+.4*n2(vec2(across*3.,y*.6)))+uSecond*.12-c*.45*hole+uMain*edge*side*.16+uLight*uBolt*.45*(abs(vN.z)*.6+.4)+seam);

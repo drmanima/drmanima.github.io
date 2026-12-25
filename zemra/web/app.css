@@ -60,11 +60,11 @@ button:disabled { opacity: .42; }
 #tempo { display: flex; align-items: center; }
 #tempo button { width: 44px; height: 48px; font-size: 24px; font-weight: 600; }
 #tempo output { min-width: 70px; text-align: center; font-variant-numeric: tabular-nums; }
-#note { text-align: center; min-height: 1.5em; margin-bottom: 8px; font-size: 16px; text-shadow: 0 0 10px var(--ground); }
+#note { text-align: center; text-wrap: balance; min-height: 1.5em; margin-bottom: 8px; font-size: 16px; text-shadow: 0 0 10px var(--ground); }
 .chips { display: flex; gap: 4px; margin-bottom: 8px; }
 .chips > div { display: flex; gap: 4px; flex: 1.35; }
-.chips button { flex: 1; min-height: 46px; font-size: 15px; font-weight: 600; background: color-mix(in srgb, var(--ground) 70%, transparent); transition: background-color .2s, color .2s; }
-#bars { gap: 14px; } #bars > button { background: none; text-align: right; }
+.chips button { flex: 1 0 auto; white-space: nowrap; min-height: 46px; font-size: 15px; font-weight: 600; background: color-mix(in srgb, var(--ground) 70%, transparent); transition: background-color .2s, color .2s; }
+#bars { gap: 14px; } #bars > div button { flex: 1; } #bars > button { background: none; text-align: right; }
 .chips [aria-checked=true] { background: var(--light); color: var(--ink); }
 #build .row { margin-top: 4px; gap: 8px; }
 #build .row button { font-size: 16px; padding: 0 6px; min-height: 52px; }
