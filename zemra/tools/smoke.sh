@@ -30,14 +30,13 @@ tap 400 1095; sleep 4; shot build
 tap 270 325; sleep 1; tap 463 943; sleep 1; tap 390 340; sleep 2; shot edited
 tap 440 1102; sleep 2; shot save
 tap 200 795; sleep 25; shot saved
-$adb shell input keyevent BACK; sleep 2
-$adb shell am start -n de.drmanima.zemra/.MainActivity; sleep 2
 $adb shell ls -la /sdcard/Download/Zemra | tee ci/files.txt
 $adb shell input keyevent BACK; sleep 2; shot back
 tap 130 1095; sleep 15; shot fly
 $adb shell input keyevent BACK; sleep 1; shot pause
 $adb shell input keyevent BACK; sleep 2; tap 60 55; sleep 2; shot today
 $adb shell input keyevent BACK; sleep 1; tap 480 55; sleep 2; shot order
+tap 140 765; sleep 1; tap 140 670; sleep 1; shot sent
 $adb shell input keyevent HOME; sleep 2
 $adb shell am start -a de.drmanima.zemra.DAY -n de.drmanima.zemra/.MainActivity; sleep 4; shot shortcut
 $adb shell dumpsys gfxinfo de.drmanima.zemra | head -20 > ci/frames.txt
