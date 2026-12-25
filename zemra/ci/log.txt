@@ -1,0 +1,71 @@
+12-25 22:50:31.398 D/nativeloader( 1943): Load /system/lib64/libwebviewchromium_plat_support.so using ns clns-9 from class loader (caller=/data/app/~~ZwXY2daeV0Px2iik6Oql3w==/com.google.android.webview-MPWHn3qAzNkg6n9LLev0iw==/WebViewGoogle.apk): ok
+12-25 22:50:31.417 I/chromium( 1943): [1225/225031.416883:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-25 22:50:31.419 I/chromium( 1943): [1225/225031.419875:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-25 22:50:31.536 I/ActivityManager(  584): Start proc 2089:com.google.android.webview:webview_service/u0a152 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-25 22:50:31.588 W/chromium( 1943): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-25 22:50:32.029 I/ActivityManager(  584): Start proc 2147:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {de.drmanima.zemra/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 22:50:32.305 I/cr_WebViewApkApp( 2147): Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-25 22:50:32.510 W/chromium( 1451): [1225/225032.510746:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-25 22:50:32.690 W/chromium( 2147): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-25 22:50:32.690 W/chromium( 2147): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-25 22:50:32.888 I/chromium( 2147): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-25 22:50:32.918 I/chromium( 2147): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-25 22:50:35.898 I/ActivityManager(  584): Start proc 2665:com.google.android.webview:webview_apk/u0a152 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-25 22:50:36.785 W/JobServiceContext(  584): Sending onNetworkChanged for a job that isn't started. JobStatus{a271701 #u0a152/110 com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService u=0 s=10152 NET READY}
+12-25 22:50:37.667 W/cr_AWNetworkFetcherTask( 2665): 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-636771938:56)
+12-25 22:50:42.933 W/chromium( 1615): [1225/225042.933273:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-25 22:50:42.933 W/chromium( 1615): 
+12-25 22:50:48.351 D/nativeloader( 3381): Load /data/app/~~H1C9vNSAWmHDXvj3qyeBWg==/com.android.chrome-wTE8yFFSOzPFxkV7twyFxg==/Chrome.apk!/lib/x86_64/libchromium_android_linker.so using ns clns-8 from class loader (caller=/data/app/~~H1C9vNSAWmHDXvj3qyeBWg==/com.android.chrome-wTE8yFFSOzPFxkV7twyFxg==/Chrome.apk): ok
+12-25 22:50:57.749 W/chromium( 1615): [1225/225057.748989:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-25 22:50:57.749 W/chromium( 1615): 
+12-25 22:51:07.494 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-25 22:51:07.494 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-25 22:51:07.494 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.494 D/StrictMode( 3476): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.497 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-25 22:51:07.497 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-25 22:51:07.497 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.497 D/StrictMode( 3476): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.497 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-25 22:51:07.497 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-25 22:51:07.497 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.497 D/StrictMode( 3476): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-25 22:51:07.498 D/StrictMode( 3476): 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-25 22:51:08.150 I/cr_CronetUrlRequestContext( 3476): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@fdb4c93
+12-25 22:51:11.174 I/cr_CronetUrlRequestContext( 3476): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@527c382
+12-25 22:51:12.675 I/cr_CronetUrlRequestContext( 1445): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@53eeb18
+12-25 22:51:33.329 W/ActivityManager(  584): Scheduling restart of crashed service com.google.android.webview/org.chromium.android_webview.services.MetricsBridgeService in 1000ms for connection
+12-25 22:51:33.343 W/ActivityManager(  584): Rescheduling restart of crashed service com.google.android.webview/org.chromium.android_webview.services.MetricsBridgeService in 29987ms for mem-pressure-event
+12-25 22:51:33.584 W/ActivityManager(  584): Rescheduling restart of crashed service com.google.android.webview/org.chromium.android_webview.services.MetricsBridgeService in 9746ms for mem-pressure-event
+12-25 22:51:36.694 W/ActivityManager(  584): Rescheduling restart of crashed service com.google.android.webview/org.chromium.android_webview.services.MetricsBridgeService in 0ms for mem-pressure-event
+12-25 22:51:36.763 I/ActivityManager(  584): Start proc 4282:com.google.android.webview:webview_service/u0a152 for service {com.google.android.webview/org.chromium.android_webview.services.MetricsBridgeService}
+12-25 22:51:47.884 I/MediaProvider( 1490): Open with lower FS for /storage/emulated/0/Download/Zemra/.pending-1798843907-Zemra Monopol 104 BPM Fm Kick.wav. Uid: 10209
+12-25 22:51:48.200 D/MediaProvider( 1490): Moving /storage/emulated/0/Download/Zemra/.pending-1798843907-Zemra Monopol 104 BPM Fm Kick.wav to /storage/emulated/0/Download/Zemra/Zemra Monopol 104 BPM Fm Kick.wav
+12-25 22:51:50.142 I/MediaProvider( 1490): Open with lower FS for /storage/emulated/0/Download/Zemra/.pending-1798843910-Zemra Monopol 104 BPM Fm Snare.wav. Uid: 10209
+12-25 22:51:50.349 D/MediaProvider( 1490): Moving /storage/emulated/0/Download/Zemra/.pending-1798843910-Zemra Monopol 104 BPM Fm Snare.wav to /storage/emulated/0/Download/Zemra/Zemra Monopol 104 BPM Fm Snare.wav
+12-25 22:51:52.033 I/MediaProvider( 1490): Open with lower FS for /storage/emulated/0/Download/Zemra/.pending-1798843911-Zemra Monopol 104 BPM Fm Hi-Hat.wav. Uid: 10209
+12-25 22:51:52.354 D/MediaProvider( 1490): Moving /storage/emulated/0/Download/Zemra/.pending-1798843911-Zemra Monopol 104 BPM Fm Hi-Hat.wav to /storage/emulated/0/Download/Zemra/Zemra Monopol 104 BPM Fm Hi-Hat.wav
+12-25 22:51:53.390 I/MediaProvider( 1490): Open with lower FS for /storage/emulated/0/Download/Zemra/.pending-1798843913-Zemra Monopol 104 BPM Fm Perc.wav. Uid: 10209
+12-25 22:51:53.630 D/MediaProvider( 1490): Moving /storage/emulated/0/Download/Zemra/.pending-1798843913-Zemra Monopol 104 BPM Fm Perc.wav to /storage/emulated/0/Download/Zemra/Zemra Monopol 104 BPM Fm Perc.wav
+12-25 22:51:54.935 I/MediaProvider( 1490): Open with lower FS for /storage/emulated/0/Download/Zemra/.pending-1798843914-Zemra Monopol 104 BPM Fm Bass.wav. Uid: 10209
+12-25 22:51:55.351 D/MediaProvider( 1490): Moving /storage/emulated/0/Download/Zemra/.pending-1798843914-Zemra Monopol 104 BPM Fm Bass.wav to /storage/emulated/0/Download/Zemra/Zemra Monopol 104 BPM Fm Bass.wav
+12-25 22:51:56.588 I/MediaProvider( 1490): Open with lower FS for /storage/emulated/0/Download/Zemra/.pending-1798843916-Zemra Monopol 104 BPM Fm Melodie.wav. Uid: 10209
+12-25 22:51:56.791 D/MediaProvider( 1490): Moving /storage/emulated/0/Download/Zemra/.pending-1798843916-Zemra Monopol 104 BPM Fm Melodie.wav to /storage/emulated/0/Download/Zemra/Zemra Monopol 104 BPM Fm Melodie.wav
+12-25 22:51:57.869 I/MediaProvider( 1490): Open with lower FS for /storage/emulated/0/Download/Zemra/.pending-1798843917-Zemra Monopol 104 BPM Fm Akkorde.wav. Uid: 10209
+12-25 22:51:58.076 D/MediaProvider( 1490): Moving /storage/emulated/0/Download/Zemra/.pending-1798843917-Zemra Monopol 104 BPM Fm Akkorde.wav to /storage/emulated/0/Download/Zemra/Zemra Monopol 104 BPM Fm Akkorde.wav
+12-25 22:52:17.004 D/nativeloader( 1615): Load /system/lib64/libwebviewchromium_plat_support.so using ns clns-9 from class loader (caller=/data/app/~~ZwXY2daeV0Px2iik6Oql3w==/com.google.android.webview-MPWHn3qAzNkg6n9LLev0iw==/WebViewGoogle.apk): ok
+12-25 22:52:17.005 I/chromium( 1615): [1225/225217.005338:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-25 22:52:17.008 I/chromium( 1615): [1225/225217.008715:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-25 22:52:17.059 I/ActivityManager(  584): Start proc 4525:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.google.android.googlequicksearchbox/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 22:52:17.076 I/cr_WebViewApkApp( 4525): Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
