@@ -1,2 +1,0 @@
-package: de.drmanima.zemra
-uses-permission: name='android.permission.VIBRATE'
