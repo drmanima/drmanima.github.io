@@ -46,8 +46,9 @@ const loading = loadSounds(ctx, 'snd/').then(s => {
 });
 loading.catch(e => { console.warn(e); toast('Die Klänge konnten nicht geladen werden. Starte Zemra bitte neu.'); });
 
-let mode = 'dark', flight = null, script = null, clock = 0, lastStep = null, idle = 0.6;
+let swipe = null, mode = 'dark', flight = null, script = null, clock = 0, lastStep = null, idle = 0.6;
 function setMode(m) {
+  swipe = null;
   mode = m;
   body.dataset.mode = m;
   st.mode = { result: 'home' }[m] ?? m;
@@ -136,20 +137,20 @@ songs.forEach((s, i) => {
   $('pages').append(b);
 });
 
-let swipe = null;
 addEventListener('pointerdown', e => {
-  if (mode === 'home' && !body.dataset.sheet && !e.target.closest('.row, header, #pages')) swipe = { x: e.clientX, y: e.clientY, dx: 0, heart: e.target.id === 'heart' };
-  if (mode === 'fly' && !body.dataset.paused && !e.target.closest('button')) swipe = { x: e.clientX, y: e.clientY };
+  if (swipe) return;                                       // a second finger changes nothing
+  if (mode === 'home' && !body.dataset.sheet && !e.target.closest('.row, header, #pages')) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, heart: e.target.id === 'heart' };
+  if (mode === 'fly' && !body.dataset.paused && !e.target.closest('button')) swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
 addEventListener('pointermove', e => {
-  if (!swipe) return;
+  if (swipe?.id !== e.pointerId) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
   if (mode === 'fly') { const k = 5.6 / st.width; flight.steer(dx * k, -dy * k); swipe.x = e.clientX; swipe.y = e.clientY; return; }
   swipe.dx = dx; swipe.dy = dy;
   st.yawTo = dx * 0.006;
 });
 const release = e => {
-  if (!swipe) return;
+  if (swipe?.id !== e.pointerId) return;
   const { dx = 0, dy = 0, heart } = swipe;
   swipe = null; st.yawTo = 0;
   if (mode !== 'home' || e.type === 'pointercancel') return;
@@ -270,7 +271,7 @@ const describe = (t, v) => (!v ? '' : t === 'perc' ? [song.kit.perc[v - 1]].flat
 
 const canvas = $('gl');
 canvas.addEventListener('pointerdown', e => {
-  if (mode !== 'build') return;
+  if (mode !== 'build' || edit) return;
   const h = stage.pick(e.clientX, e.clientY);
   if (!h) return;
   if (h === 'heart') { toggle(); return; }
@@ -279,7 +280,7 @@ canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId);
   const t = track(), i = bar * STEPS + h.step, was = patterns[t][i], drum = DRUMS.includes(t), start = stage.polar(e.clientX, e.clientY);
   mark();
-  edit = { t, i, step: h.step, was, drum, r: start.r, way: null, value: 0 };
+  edit = { id: e.pointerId, t, i, step: h.step, was, drum, r: start.r, way: null, value: 0 };
   if (!was) {
     if (drum) patterns[t][i] = t === 'perc' ? 1 + Math.min(2, Math.floor(h.height * 3)) : h.step % 4 ? 2 : 3;
     else setNote(patterns[t], i, nearestNote(t, h.height));
@@ -291,7 +292,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 const nearestNote = (t, height) => { const target = t === 'bass' ? 20 + 21 * height : 60 + 23 * height; return scaleNotes(song, t).reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a)); };
 canvas.addEventListener('pointermove', e => {
-  if (!edit) return;
+  if (edit?.id !== e.pointerId) return;
   const at = stage.polar(e.clientX, e.clientY), { t, i, drum } = edit;
   if (!at) return;
   if (!edit.way) edit.way = drum && at.step !== edit.step ? 'paint' : Math.abs(at.r - edit.r) > 0.09 ? 'value' : null;
@@ -309,8 +310,8 @@ canvas.addEventListener('pointermove', e => {
     tell(`${NAMES[t]}, Schlag ${edit.step + 1}: ${describe(t, v)}`, true);
   }
 });
-const editEnd = () => {
-  if (!edit) return;
+const editEnd = e => {
+  if (edit?.id !== e.pointerId) return;
   if (edit.was && !edit.way) { patterns[edit.t][edit.i] = 0; tell(''); } else tell($('note').textContent);
   edit = null; keep();
 };
