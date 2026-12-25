@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Zemra</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-mode="dark">
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="shade"></div>
+
+<section id="boot">
+  <p id="say" role="status"></p>
+  <button id="core" aria-label="Finger auflegen und halten"></button>
+  <p id="ask">Einen Moment</p>
+</section>
+
+<section id="home">
+  <header>
+    <button id="openToday" class="quiet"></button>
+    <button id="openOrder" class="quiet">Auftrag</button>
+  </header>
+  <button id="heart" aria-label="Musik an oder aus"></button>
+  <p id="hint"></p>
+  <h1 id="title"><span></span></h1>
+  <p id="about"></p>
+  <div id="pages" role="tablist" aria-label="Songs"></div>
+  <div class="row">
+    <button id="goFly" class="main">Fliegen</button>
+    <button id="goBuild" class="side">Beat bauen</button>
+  </div>
+</section>
+
+<section id="build">
+  <header>
+    <button class="quiet back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+    <h2 id="buildTitle"></h2>
+    <div id="tempo"><button aria-label="Langsamer">–</button><output></output><button aria-label="Schneller">+</button></div>
+  </header>
+  <p id="note" role="status"></p>
+  <div id="tracks" class="chips" role="radiogroup" aria-label="Spur"></div>
+  <div id="bars" class="chips"><div role="radiogroup" aria-label="Takt"></div><button id="copyBar">Auf alle Takte</button></div>
+  <div class="row">
+    <button id="dice" class="side">Würfeln</button>
+    <button id="undo" class="side">Rückgängig</button>
+    <button id="openSave" class="main">Sichern</button>
+  </div>
+</section>
+
+<section id="fly">
+  <header><p id="score"></p><button id="stop" class="quiet">Beenden</button></header>
+  <p id="combo" role="status"></p>
+  <div id="line"><i></i></div>
+</section>
+
+<section id="result">
+  <h1 id="rank"><span></span></h1>
+  <p id="points"></p>
+  <div class="row">
+    <button id="again" class="main">Nochmal fliegen</button>
+    <button id="home2" class="side">Zurück</button>
+  </div>
+</section>
+
+<section id="pause">
+  <button id="resume" class="main">Weiterfliegen</button>
+  <button id="leave" class="side">Beenden</button>
+</section>
+
+<div id="veil"></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+  <div id="grip"></div>
+  <h2 id="sheetTitle"></h2>
+  <div id="sheetBody"></div>
+</div>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

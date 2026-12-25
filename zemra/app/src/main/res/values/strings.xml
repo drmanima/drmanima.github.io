@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_day">Beat des Tages</string>
+    <string name="shortcut_fly">Fliegen</string>
+    <string name="shortcut_order">Auftrag an meine KI</string>
+</resources>

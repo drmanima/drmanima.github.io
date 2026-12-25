@@ -1,0 +1,25 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'de.drmanima.zemra'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'de.drmanima.zemra'
+        minSdk 29
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // FLAC and WOFF2 are already compressed
+    androidResources.noCompress 'flac', 'woff2'
+    // The release build is not signed here. The permanent key stays with its owner.
+}

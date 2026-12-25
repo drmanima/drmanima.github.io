@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="day" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_day">
+        <intent android:action="de.drmanima.zemra.DAY" android:targetPackage="de.drmanima.zemra" android:targetClass="de.drmanima.zemra.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="fly" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_fly">
+        <intent android:action="de.drmanima.zemra.FLY" android:targetPackage="de.drmanima.zemra" android:targetClass="de.drmanima.zemra.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="order" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_order">
+        <intent android:action="de.drmanima.zemra.ORDER" android:targetPackage="de.drmanima.zemra" android:targetClass="de.drmanima.zemra.MainActivity" />
+    </shortcut>
+</shortcuts>
