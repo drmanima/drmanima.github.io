@@ -87,8 +87,8 @@ test('WAV: header fits the data and loud parts are cut cleanly', () => {
 
 test('today: only what is still to come', () => {
   const what = d => lines(d, { alarm: null }).map(l => l.what);
-  assert.deepEqual(what(new Date('2026-12-26T07:00:00+01:00')), ['Red Kyber in Droid Tycoon', 'Bayern gegen Borussia Mönchengladbach', 'Neujahr']);
-  assert.deepEqual(what(new Date('2027-01-01T09:00:00+01:00')), ['Bayern gegen Borussia Mönchengladbach', 'Gëzuar Vitin e Ri']);
+  assert.deepEqual(what(new Date('2026-12-26T07:00:00+01:00')), ['Red Kyber in Droid Tycoon', 'Neujahr', 'Bayern gegen Borussia Mönchengladbach']);
+  assert.deepEqual(what(new Date('2027-01-01T09:00:00+01:00')), ['Gëzuar Vitin e Ri', 'Bayern gegen Borussia Mönchengladbach']);
   assert.deepEqual(what(new Date('2027-01-10T09:00:00+01:00')), ['Bayern gegen Bayer Leverkusen']);
   assert.deepEqual(what(new Date('2027-03-01T09:00:00+01:00')), []);
   const now = new Date(2026, 11, 26, 6), withAlarm = lines(now, { alarm: +new Date(2026, 11, 26, 7, 30) });

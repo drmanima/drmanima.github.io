@@ -456,7 +456,7 @@ $('openToday').onclick = () => {
   const read = el('button', { className: 'main', textContent: 'Vorlesen' });
   read.onclick = () => native.speak(spoken(now, list));
   read.style.width = '100%';
-  const listen = el('div', { className: 'list' }, daily); listen.style.margin = '0 0 14px';
+  const listen = el('div', { className: 'list' }, daily, option('Begrüßung nochmal zeigen', 'Der erste Start, von vorn', () => { location.search = 'first'; })); listen.style.margin = '0 0 14px';
   openSheet(now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }), [facts, listen, ...(apps.children.length ? [el('p', { className: 'small', textContent: 'Öffnen' }), apps] : []), ...(native.phone || query.has('demo') ? [read] : [])]);
 };
 
@@ -506,6 +506,7 @@ if (start.insets) window.zemraNative('insets', start.insets);
 let last = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
+  if (now - last < 9.5) return;                            // screens above 100 Hz: every second frame saves battery
   const dt = Math.min(0.1, Math.max(0.001, (now - last) / 1000));
   last = now;
   let shown = 0, playStep = -1, energy = 0.35;

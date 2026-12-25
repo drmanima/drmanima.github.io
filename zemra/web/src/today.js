@@ -15,10 +15,10 @@ export function lines(now, { alarm } = {}, records = []) {
   if (alarm && alarm > +now && alarm - now < 7 * DAY) { const a = new Date(alarm), n = daysUntil(now, a); out.push({ when: clock(a), what: 'Wecker', more: n === 0 ? 'heute' : n === 1 ? 'morgen' : a.toLocaleDateString('de-DE', { weekday: 'long' }) }); }
   const kyber = daysUntil(now, new Date(2026, 11, 26));
   if (kyber >= -1 && kyber <= 2) out.push({ when: kyber < 0 ? 'seit gestern' : inDays(kyber), what: 'Red Kyber in Droid Tycoon', more: 'Laut einem einzigen Guide, nicht bestätigt.' });
-  if (next) { const n = daysUntil(now, next[0]); out.push({ when: inDays(n), what: `Bayern gegen ${next[1]}`, more: `${next[0].toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}, ${clock(next[0])} Uhr, ${next[2]}` }); }
   const year = daysUntil(now, new Date(2027, 0, 1));
   if (year > 0 && year < 20) out.push({ when: inDays(year), what: 'Neujahr', more: 'Silvester ist am Donnerstag.' });
   if (year === 0) out.push({ when: 'heute', what: 'Gëzuar Vitin e Ri', more: 'Frohes neues Jahr, Dr Manima.' });
+  if (next) { const n = daysUntil(now, next[0]); out.push({ when: inDays(n), what: `Bayern gegen ${next[1]}`, more: `${next[0].toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}, ${clock(next[0])} Uhr, ${next[2]}` }); }
   if (records.length) { const [t, p] = records.reduce((a, b) => (b[1] > a[1] ? b : a)); out.push({ when: `${p} %`, what: `Dein bester Flug: ${t}`, more: records.length < 6 ? `${6 - records.length} von 6 Songs noch nicht geflogen.` : 'Alle sechs Songs geflogen.' }); }
   return out;
 }
