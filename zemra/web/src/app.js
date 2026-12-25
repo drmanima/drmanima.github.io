@@ -205,11 +205,12 @@ async function firstStart() {
   st.mode = 'home'; st.bright = 0.16; st.beat = 1.6; st.shake = 1; st.hold = 0;
   native.keepOn(true);
   let next = 0;
+  const skip = () => { if (script && player.time() > 0.6) { native.hush(); play({ fromBar: dropBar(song) }); } };
   const reveal = () => {
-    script = null; core.onclick = null;
+    script = null; removeEventListener('pointerdown', skip);
     say(''); store.seen = true; remember();
     setMode('home');
-    hint('Wisch durch die Songs. Tipp aufs Herz für Pause.');
+    hint('Wisch durch die Songs, tipp aufs Herz.');
     setTimeout(() => { if (mode === 'home') hint(''); }, 9000);
     store.tips.heart = true;
   };
@@ -219,7 +220,7 @@ async function firstStart() {
     if (bar >= dropBar(song)) reveal();
   };
   play({ delay: 0.9 });
-  setTimeout(() => { core.onclick = () => { native.hush(); play({ fromBar: dropBar(song) }); }; }, 700);
+  addEventListener('pointerdown', skip);                  // a new touch, not the finger that is still there
 }
 async function laterStart() {
   load(index); paint(true);
@@ -359,12 +360,12 @@ async function saveAs(button, kind) {
     else if (kind === 'stems') {
       for (const [i, t] of [...TRACKS, 'chords'].entries()) {
         step(i / 7);
-        last = await native.save(`${fileName('')} ${NAMES[t] ?? 'Akkorde'}.wav`, 'audio/wav', toWav(await renderSong(sounds, own, still, { loop: true, only: [t], rate: 48000 }), 0.9));
+        last = await native.save(`${fileName('')} ${NAMES[t] ?? 'Akkorde'}.wav`, 'audio/wav', toWav(await renderSong(sounds, own, still, { loop: true, only: [t] }), 0.9));
         if (!last) break;
       }
     } else {
       step(0);
-      const sound = await renderSong(sounds, own, still, { loop: kind === 'loop', rate: 48000, onProgress: step });
+      const sound = await renderSong(sounds, own, still, { loop: kind === 'loop', onProgress: step });
       last = await native.save(`${fileName(kind === 'loop' ? ' Loop' : '')}.wav`, 'audio/wav', toWav(sound));
     }
     if (last) { closeSheet(); toast(kind === 'stems' ? 'Sieben Spuren liegen in Downloads/Zemra.' : 'Liegt in Downloads/Zemra.'); if (native.phone && kind !== 'stems') native.share(last, kind === 'midi' ? 'audio/midi' : 'audio/wav'); } else toast('Speichern hat nicht geklappt. Ist noch Platz auf dem Handy?');
@@ -414,7 +415,7 @@ function finish(run) {
   if (p > best) { store.best[song.id] = p; remember(); }
   flight = null; native.focus(false);
   setMode('result'); fit($('rank'), name);
-  $('points').textContent = `${p} % der Melodie getroffen, längste Serie ${run.best}.\n${best < 0 ? 'Das ist dein erster Wert für ' + song.title + '.' : p > best ? `Neuer Rekord, vorher ${best} %.` : `Dein Rekord bleibt bei ${best} %.`}`;
+  $('points').textContent = `${p} % der Melodie getroffen.\nLängste Serie: ${run.best}.\n${best < 0 ? 'Das ist dein erster Wert für ' + song.title + '.' : p > best ? `Neuer Rekord, vorher ${best} %.` : `Dein Rekord bleibt bei ${best} %.`}`;
   engine.fresh(ctx.currentTime); engine.hit('impact', ctx.currentTime, 0.6, engine.master, { room: 0.5 }); st.beat = 1.5; native.vibrate(50, 60, 120);
 }
 function endFlight() { flight = null; delete body.dataset.paused; ctx.resume(); stop(); setMode('home'); fit($('title'), song.title); hint('Tipp aufs Herz.'); }

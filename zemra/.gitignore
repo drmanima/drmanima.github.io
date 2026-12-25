@@ -1,4 +1,4 @@
-web/node_modules/
+web/node_modules
 app/build/
 build/
 .gradle/

@@ -140,7 +140,7 @@ export function makeShip(shared) {
   const m4 = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.Euler(), one = new V3(), at = new V3(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   let pluck = 0, hurt = 0;
   function frame(dt, st, view, camera) {
-    group.visible = st.fly > 0.02 && !!view;
+    group.visible = st.fly > 0.02 && !!view?.path;
     if (!group.visible) return;
     const t = shared.uTime.value;
     uBeat.value = st.beat; uFade.value = st.fly;

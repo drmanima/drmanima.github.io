@@ -1,8 +1,8 @@
 // Ready-made orders for Claude and ChatGPT. They read the song that is open right now.
-const PC = ['C', 'Des', 'D', 'Es', 'E', 'F', 'Ges', 'G', 'As', 'A', 'B', 'H'];
+const PC = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const noteName = m => PC[m % 12] + (Math.floor(m / 12) - 1);
 export const keyName = song => `${PC[song.key].toLowerCase()}-Moll`;
-const QUALITY = { '0,3,7': 'm', '0,4,7': '', '0,3,7,10': 'm7', '0,4,7,11': 'maj7', '0,4,7,10': '7', '0,3,5,8': '', '0,3,6': 'dim', '0,3,6,9': 'dim7' };
+const QUALITY = { '0,3,7': 'm', '0,4,7': '', '0,3,7,10': 'm7', '0,4,7,11': 'maj7', '0,4,7,10': '7', '0,3,5,8': '', '0,1,4,7,10': '7b9', '0,2,3,7,10': 'm9', '0,2,4,7,11': 'maj9', '0,3,6': 'dim', '0,3,6,9': 'dim7' };
 
 /** Best reading of a chord: tries every note as the root, the lowest one first. */
 export function chordName(notes, bass) {

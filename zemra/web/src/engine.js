@@ -252,11 +252,11 @@ export class Player {
 }
 
 /**
- * Renders the whole song, or with "loop" just the four bars, as fast as the device can.
+ * Renders the whole song at the rate the sounds were loaded with, or with "loop" just the four bars, as fast as the device can.
  * Bars are scheduled one by one to keep the graph small. A loop is played twice and the second
  * round is kept, so that echoes run over the seam.
  */
-export async function renderSong(sounds, song, patterns, { rate = 44100, only, loop, onProgress } = {}) {
+export async function renderSong(sounds, song, patterns, { rate = sounds.buffers.room.sampleRate, only, loop, onProgress } = {}) {
   const bars = loop ? 8 : formBars(song), sec = stepSeconds(song.bpm), barSec = STEPS * sec, length = bars * barSec + (loop ? 0.1 : 3), lead = 0.05;
   const ctx = new OfflineAudioContext(2, Math.ceil(length * rate), rate), e = new Engine(ctx, sounds);
   e.setTempo(song);

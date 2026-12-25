@@ -236,7 +236,7 @@ export function createStage(canvas, songs) {
     rings.u.uDim.value = lerp(0.05 + st.hold * 0.95, 1, st.light) * (1 - st.fly);
 
     heart.u.uBeat.value = st.beat;
-    heart.u.uGlow.value = lerp(0.18 + st.beat * 1.0 + st.hold * 0.5, 1, st.light) * lerp(1, 0.9, st.build);
+    heart.u.uGlow.value = lerp(0.18 + st.beat * 1.0 + st.hold * 1.3, 1, st.light) * lerp(1, 0.9, st.build);
     const s = scale(), up = lerp(0.62, 0.36, st.build);
     hub.position.set(0, up, 0);
     hub.scale.setScalar(s * (1 + st.dive * 5));

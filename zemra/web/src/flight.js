@@ -27,9 +27,9 @@ export function plan(song, patterns) {
   const ys = raw.map((_, i) => {
     let sum = 0, w = 0;
     for (let k = -W; k <= W; k++) { const g = Math.exp(-k * k / 9), v = raw[clamp(i + k, 0, total - 1)]; sum += v * g; w += g; }
-    return clamp(0.3 + sum / w * 0.24, AREA.down + 0.35, AREA.up - 0.35);
+    return clamp(0.3 + sum / w * 0.27, AREA.down + 0.35, AREA.up - 0.35);
   });
-  const xs = raw.map((_, i) => { const b = i / STEPS; return 1.15 * Math.sin(b * 2 * Math.PI / 2.9) * Math.min(1, b / 2) + 0.55 * Math.sin(b * 2 * Math.PI / 1.27 + 1) * Math.min(1, b / 2); });
+  const xs = raw.map((_, i) => { const b = i / STEPS; return 1.55 * Math.sin(b * 2 * Math.PI / 2.9) * Math.min(1, b / 2) + 0.6 * Math.sin(b * 2 * Math.PI / 1.27 + 1) * Math.min(1, b / 2); });
   const spline = (a, f) => {
     const i = Math.floor(f), u = f - i, g = k => a[clamp(k, 0, total - 1)], p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
     return p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)));
