@@ -36,10 +36,13 @@ public class MainActivity extends Activity {
     static final String EXTRA_PICK_APPS = "pickApps";
 
     private static final int REQUEST_MICROPHONE = 3;
+    private static final String[] CALL_PERMISSIONS = {
+            Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE};
 
     private TextView status;
     private Button calendar;
     private Button aiNews;
+    private Button calls;
     /** Missing on phones that are too old for it. */
     private Switch wakeWord;
 
@@ -78,6 +81,10 @@ public class MainActivity extends Activity {
         calendar.setOnClickListener(v ->
                 requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, 2));
 
+        calls = new Button(this);
+        calls.setText("Anrufen per Sprache erlauben");
+        calls.setOnClickListener(v -> requestPermissions(CALL_PERMISSIONS, 4));
+
         aiNews = new Button(this);
         aiNews.setText("Mitteilungen meiner KIs vorlesen");
         aiNews.setOnClickListener(v -> explainNotificationAccess());
@@ -100,7 +107,7 @@ public class MainActivity extends Activity {
 
         TextView help = new TextView(this);
         help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nTippen während einer Ansage = Ruhe\nBenachrichtigung antippen = beenden"
-                + "\n\nNach SPRECHEN im Schnellmenü oder nach „Hey Jarvis“ und dem Ton zum Beispiel:\n„Öffne Maps“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“\n„Frag Claude, …“ oder „Frag ChatGPT, …“\n„Was sagen meine KIs?“");
+                + "\n\nNach SPRECHEN im Schnellmenü oder nach „Hey Jarvis“ und dem Ton zum Beispiel:\n„Öffne Maps“\n„Ruf Anna an“ oder „Ruf Anna auf dem Handy an“\n„Pause“, „Weiter“ oder „Nächstes Lied“\n„Spiel … auf Spotify“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“\n„Frag Claude, …“ oder „Frag ChatGPT, …“\n„Was sagen meine KIs?“");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
@@ -110,6 +117,7 @@ public class MainActivity extends Activity {
         root.addView(start);
         root.addView(stop);
         root.addView(calendar);
+        root.addView(calls);
         root.addView(aiNews);
         root.addView(apps);
         root.addView(nicknames);
@@ -138,6 +146,11 @@ public class MainActivity extends Activity {
                 : "Bitte erlaube \"Über anderen Apps einblenden\".");
         calendar.setVisibility(checkSelfPermission(Manifest.permission.READ_CALENDAR)
                 == PackageManager.PERMISSION_GRANTED ? View.GONE : View.VISIBLE);
+        boolean mayCall = true;
+        for (String p : CALL_PERMISSIONS) {
+            mayCall &= checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
+        }
+        calls.setVisibility(mayCall ? View.GONE : View.VISIBLE);
         aiNews.setVisibility(AiNotifications.isAllowed(this) ? View.GONE : View.VISIBLE);
         updateClock();
     }

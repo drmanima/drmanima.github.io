@@ -137,9 +137,26 @@ public class MainActivityTest {
     }
 
     @Test
+    public void asksForThePermissionsToCall() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        View button = button(controller.get(), "Anrufen per Sprache erlauben");
+        assertEquals(View.VISIBLE, button.getVisibility());
+        button.performClick();
+        assertArrayEquals(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE},
+                shadowOf(controller.get()).getLastRequestedPermission().requestedPermissions);
+
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.READ_CONTACTS);
+        controller.pause().resume();
+        assertEquals("calling is still missing", View.VISIBLE, button.getVisibility());
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.CALL_PHONE);
+        controller.pause().resume();
+        assertEquals(View.GONE, button.getVisibility());
+    }
+
+    @Test
     public void explainsTheAccessToNotificationsBeforeAskingForIt() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
-        View button = notificationButton(controller.get());
+        View button = button(controller.get(), "Mitteilungen meiner KIs vorlesen");
         assertEquals(View.VISIBLE, button.getVisibility());
 
         button.performClick();
@@ -167,10 +184,10 @@ public class MainActivityTest {
         assertEquals(View.GONE, button.getVisibility());
     }
 
-    private View notificationButton(MainActivity activity) {
+    private View button(MainActivity activity, String text) {
         ArrayList<View> found = new ArrayList<>();
         activity.findViewById(android.R.id.content)
-                .findViewsWithText(found, "Mitteilungen meiner KIs vorlesen", View.FIND_VIEWS_WITH_TEXT);
+                .findViewsWithText(found, text, View.FIND_VIEWS_WITH_TEXT);
         return found.get(0);
     }
 

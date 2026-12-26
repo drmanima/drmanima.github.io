@@ -8,6 +8,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.SearchManager;
 import android.app.Service;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -15,7 +16,9 @@ import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Configuration;
 import android.graphics.Insets;
@@ -24,12 +27,14 @@ import android.graphics.Point;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.util.DisplayMetrics;
@@ -38,6 +43,7 @@ import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -47,7 +53,13 @@ import android.view.WindowMetrics;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Foreground service that keeps the floating clock on top of other apps and runs its timer. */
 public class ClockService extends Service {
@@ -85,10 +97,25 @@ public class ClockService extends Service {
     private static final long MENU_TIMEOUT = 8_000;
     /** More app icons do not fit into the menu. */
     private static final int MAX_CHOICES = 10;
+    /** With more, the names in the menu would overlap. */
+    private static final int MAX_PEOPLE = 8;
     private static final long RING_TIMEOUT = 60_000;
+    /** How long the user can stop a call after having heard or read who is going to be called. */
+    private static final long OBJECT_AFTER_HEARING = 1_500, OBJECT_AFTER_READING = 4_000;
+    /** The call starts at the latest after this, even if the speech engine hangs. */
+    private static final long CALL_TIMEOUT = 8_000;
+    /** By then, the music that was paused for listening is back. */
+    private static final long MUSIC_IS_BACK = 500;
+    /** Captures what to play and maybe the app. */
+    private static final Pattern ON_APP = Pattern.compile("^(.*) (?:auf|mit|bei|über|in) (.+)$");
     /** How long before an appointment it is announced, and how late that may still happen. */
     static final long REMIND_BEFORE = 10 * MINUTE;
     private static final long REMIND_GRACE = 2 * MINUTE;
+
+    /** What anyone nearby could say, but only the owner of the phone should. */
+    private static final Set<VoiceCommand.Type> PRIVATE = EnumSet.of(
+            VoiceCommand.Type.OPEN, VoiceCommand.Type.AGENDA, VoiceCommand.Type.ASK_AI,
+            VoiceCommand.Type.AI_NEWS, VoiceCommand.Type.CALL, VoiceCommand.Type.MUSIC_SEARCH);
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable closeMenu = this::closeMenu;
@@ -114,6 +141,8 @@ public class ClockService extends Service {
     /** The items on show, or null while the clock shows the time. */
     private List<MenuItem> menu;
     private boolean ringing;
+    /** Has been announced and starts soon, unless the user objects. */
+    private Runnable pendingCall;
     /** Wall-clock time of the planned wake-up for an appointment, or 0. */
     private long reminderAt;
     /** Start of the last appointment that was announced. */
@@ -297,9 +326,12 @@ public class ClockService extends Service {
 
         @Override
         public boolean onSingleTapUp(MotionEvent e) {
-            tapUsed = ringing || menu != null || speaker.isSpeaking() || ear.isListening();
+            tapUsed = ringing || menu != null || speaker.isSpeaking() || ear.isListening()
+                    || pendingCall != null;
             repeats = false;
-            if (ringing) {
+            if (cancelCall()) {
+                toast("Anruf abgebrochen");
+            } else if (ringing) {
                 silence();
             } else if (menu != null) {
                 List<MenuItem> before = menu;
@@ -342,7 +374,12 @@ public class ClockService extends Service {
 
         @Override
         public void onLongPress(MotionEvent e) {
-            if (view == null || moved || ringing || menu != null || ear.isListening()) return;
+            if (view == null || moved) return;
+            if (cancelCall()) {
+                toast("Anruf abgebrochen");
+                return;
+            }
+            if (ringing || menu != null || ear.isListening()) return;
             longPressed = true;
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             openMenu();
@@ -594,6 +631,11 @@ public class ClockService extends Service {
 
     /** @param onFailure what to tell the user if it does not work, or null to keep quiet about it */
     private void speak(String text, int usage, String onFailure) {
+        speak(text, usage, onFailure, failed -> { });
+    }
+
+    /** @param then also called if the announcement fails or is stopped */
+    private void speak(String text, int usage, String onFailure, Consumer<Boolean> then) {
         speaker.speak(text, usage, new Speaker.Listener() {
             @Override
             public void onStart() {
@@ -606,6 +648,7 @@ public class ClockService extends Service {
                 alarm.setQuiet(false);
                 view.setSpeaking(false);
                 if (failed && onFailure != null) toast(onFailure);
+                then.accept(failed);
             }
         });
     }
@@ -694,6 +737,7 @@ public class ClockService extends Service {
             ListenActivity.close();
             return;
         }
+        cancelCall();
         closeMenu();
         speaker.stop();
         wakeWord.stop();
@@ -734,18 +778,13 @@ public class ClockService extends Service {
             toast("Das kenne ich nicht: „" + guesses.get(0) + "“");
             return;
         }
-        boolean isPrivate = command.type == VoiceCommand.Type.OPEN
-                || command.type == VoiceCommand.Type.AGENDA
-                || command.type == VoiceCommand.Type.ASK_AI
-                || command.type == VoiceCommand.Type.AI_NEWS;
-        if (isPrivate && getSystemService(KeyguardManager.class).isDeviceLocked()) {
-            // Anyone nearby could have said it.
+        if (PRIVATE.contains(command.type) && getSystemService(KeyguardManager.class).isDeviceLocked()) {
             say("Entsperre dafür zuerst dein Handy.");
             return;
         }
         switch (command.type) {
             case OPEN:
-                openApp(command.apps);
+                openApp(command.names);
                 break;
             case TIMER:
                 startTimer(command.duration);
@@ -781,8 +820,184 @@ public class ClockService extends Service {
             case AI_NEWS:
                 say(aiNews(command.ai));
                 break;
+            case CALL:
+                call(command.names);
+                break;
+            case MUSIC_PLAY:
+                pressMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
+                break;
+            case MUSIC_PAUSE:
+                pressMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE);
+                break;
+            case MUSIC_NEXT:
+                pressMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT);
+                break;
+            case MUSIC_PREVIOUS:
+                pressMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+                break;
+            case MUSIC_SEARCH:
+                playMusic(command.names.get(0));
+                break;
         }
     }
+
+    // ---- Calls
+
+    private void call(List<String> names) {
+        String number = PhoneBook.spokenNumber(names.get(0));
+        if (number != null) {
+            // A wrong digit is easily overheard, so the user has to look at it and start the call.
+            launch(callIntent(Intent.ACTION_DIAL, number));
+            return;
+        }
+        if (!isAllowed(Manifest.permission.READ_CONTACTS)) {
+            say("Ich darf deine Kontakte noch nicht lesen. Erlaube das in der App.");
+            return;
+        }
+        // Reading all contacts takes a moment.
+        new Thread(() -> {
+            PhoneBook.Result found = PhoneBook.find(names, PhoneBook.read(this));
+            handler.post(() -> {
+                if (view != null) callFound(found, names.get(0));
+            });
+        }).start();
+    }
+
+    private void callFound(PhoneBook.Result found, String name) {
+        List<PhoneBook.Contact> people = found.contacts;
+        if (people.isEmpty()) {
+            say("Ich finde " + name + " nicht in deinen Kontakten.");
+        } else if (people.size() > MAX_PEOPLE) {
+            say("Da passen zu viele. Sag bitte auch den Nachnamen.");
+        } else if (people.size() == 1 && found.sure) {
+            PhoneBook.Contact person = people.get(0);
+            List<PhoneBook.Number> numbers = person.numbers(found.line);
+            if (numbers.size() == 1) {
+                announceCall(person.name, numbers.get(0).number);
+            } else {
+                chooseNumber(person, numbers);
+            }
+        } else {
+            List<MenuItem> items = new ArrayList<>();
+            for (PhoneBook.Contact person : people) {
+                items.add(new MenuItem(twoLines(person.name), () -> {
+                    List<PhoneBook.Number> numbers = person.numbers(found.line);
+                    if (numbers.size() == 1) {
+                        startCall(numbers.get(0).number);
+                    } else {
+                        chooseNumber(person, numbers);
+                    }
+                }));
+            }
+            showMenu(items);
+            say(people.size() > 1 ? "Wen meinst du?"
+                    : "Meinst du " + people.get(0).name + "? Dann tippe auf den Namen.");
+        }
+    }
+
+    private void chooseNumber(PhoneBook.Contact person, List<PhoneBook.Number> numbers) {
+        List<MenuItem> items = new ArrayList<>();
+        for (PhoneBook.Number n : numbers.subList(0, Math.min(numbers.size(), MAX_PEOPLE))) {
+            items.add(new MenuItem(cut(n.kind(getResources())) + "\n…" + n.lastDigits(),
+                    () -> startCall(n.number)));
+        }
+        showMenu(items);
+        say("Welche Nummer von " + person.name + "?");
+    }
+
+    private static String twoLines(String name) {
+        int space = name.indexOf(' ');
+        return space < 0 ? cut(name) : cut(name.substring(0, space)) + "\n" + cut(name.substring(space + 1));
+    }
+
+    private static String cut(String text) {
+        return text.length() > 9 ? text.substring(0, 8) + "…" : text;
+    }
+
+    /** The name may have been misheard, so the user can still stop the call. */
+    private void announceCall(String name, String number) {
+        Runnable call = () -> startCall(number);
+        pendingCall = call;
+        String text = "Ich rufe " + name + " an.";
+        String written = text + " Antippen = abbrechen";
+        if (isMuted()) {
+            toast(written);
+            handler.postDelayed(call, OBJECT_AFTER_READING);
+            return;
+        }
+        handler.postDelayed(call, CALL_TIMEOUT);
+        speak(text, AudioAttributes.USAGE_MEDIA, written, failed -> {
+            if (pendingCall != call) return;
+            handler.removeCallbacks(call);
+            handler.postDelayed(call, failed ? OBJECT_AFTER_READING : OBJECT_AFTER_HEARING);
+        });
+    }
+
+    /** @return whether there was a call to cancel */
+    private boolean cancelCall() {
+        if (pendingCall == null) return false;
+        handler.removeCallbacks(pendingCall);
+        pendingCall = null;
+        speaker.stop();
+        return true;
+    }
+
+    private void startCall(String number) {
+        cancelCall();
+        launch(callIntent(isAllowed(Manifest.permission.CALL_PHONE)
+                ? Intent.ACTION_CALL : Intent.ACTION_DIAL, number));
+    }
+
+    private static Intent callIntent(String action, String number) {
+        return new Intent(action, Uri.fromParts("tel", number, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    // ---- Music
+
+    /** Like the button of a headset, this reaches the app that plays or has played last. */
+    private void pressMediaKey(int key) {
+        handler.postDelayed(() -> {
+            AudioManager audio = getSystemService(AudioManager.class);
+            audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+            audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+        }, MUSIC_IS_BACK);
+    }
+
+    private void playMusic(String wish) {
+        Intent play = new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+                .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PackageManager pm = getPackageManager();
+        List<ApplicationInfo> players = new ArrayList<>();
+        for (ResolveInfo r : pm.queryIntentActivities(play, PackageManager.MATCH_DEFAULT_ONLY)) {
+            players.add(r.activityInfo.applicationInfo);
+        }
+        if (players.isEmpty()) {
+            say("Ich finde keine App, die Musik auf Zuruf spielt.");
+            return;
+        }
+        String query = wish;
+        Matcher m = ON_APP.matcher(wish);
+        if (m.matches()) {
+            // Not in "Ein Hoch auf uns", as there is no such app.
+            List<ApplicationInfo> named = NameFinder.find(Collections.singletonList(m.group(2)), players,
+                    app -> app.loadLabel(pm).toString(), app -> "");
+            if (!named.isEmpty()) {
+                play.setPackage(named.get(0).packageName);
+                query = m.group(1);
+            }
+        }
+        for (ApplicationInfo app : players) {
+            if (!app.loadLabel(pm).toString().equalsIgnoreCase(wish)) continue;
+            play.setPackage(app.packageName);
+            query = "";
+        }
+        // Without a query, the app plays whatever it likes.
+        launch(play.putExtra(SearchManager.QUERY, query.equals("musik") ? "" : query));
+    }
+
+    // ---- AIs
 
     /** Opens the AI's app with the question; the user only has to send it. */
     private void askAi(Ai ai, String question) {
@@ -838,7 +1053,8 @@ public class ClockService extends Service {
     private void openApp(List<String> names) {
         // Reading the names of all apps takes a moment.
         new Thread(() -> {
-            List<FavoriteApps.App> found = AppFinder.find(names, FavoriteApps.installed(this));
+            List<FavoriteApps.App> found = NameFinder.find(
+                    names, FavoriteApps.installed(this), a -> a.label, a -> a.nickname);
             handler.post(() -> {
                 if (view != null) openFound(found, names.get(0));
             });
@@ -939,6 +1155,7 @@ public class ClockService extends Service {
         running = false;
         mayWaitForName = false;
         if (view != null) {
+            cancelCall();
             silence();
             stopListening();
             wakeWord.close();

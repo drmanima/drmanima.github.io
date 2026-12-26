@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
 /** What the user wants, taken from the text of a German sentence. */
 final class VoiceCommand {
 
-    enum Type { OPEN, TIMER, TIMER_STOP, LIGHT_ON, LIGHT_OFF, LOUDER, QUIETER, TIME, AGENDA, ASK_AI, AI_NEWS }
+    enum Type { OPEN, TIMER, TIMER_STOP, LIGHT_ON, LIGHT_OFF, LOUDER, QUIETER, TIME, AGENDA, ASK_AI, AI_NEWS,
+        CALL, MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREVIOUS, MUSIC_SEARCH }
 
     private static final long SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
 
@@ -29,6 +30,42 @@ final class VoiceCommand {
     };
     private static final Pattern START = Pattern.compile("\\bstarte? " + FILLERS + "(.+)");
     private static final Pattern POLITE_END = Pattern.compile("(?: (?:app|bitte|mal|jetzt))+$");
+
+    private static final String WHOM = "(?:(?:kannst|könntest|du|bitte|mal|mir|doch|jetzt|bei|der|die|das"
+            + "|de[mn]|meine?[mnr]?|unsere?[mnr]?) )*";
+    /** Each captures who to call. */
+    private static final Pattern[] CALL = {
+            Pattern.compile("(?:^| )rufe? " + WHOM + "(.+) (?:an|zurück)$"),
+            Pattern.compile("^" + WHOM + "(.+) (?:an|zurück)rufen$"),
+            Pattern.compile("(?:^| )telefonieren? mit " + WHOM + "(.+)"),
+            Pattern.compile("(?:^| )wähle (?:die nummer )?(?:von )?" + WHOM + "(.+)"),
+    };
+
+    private static final String MUSIC = "(?:musik|wiedergabe|lied|song|titel|spotify|podcast|hörbuch)";
+    private static final String TRACK = "(?:lied|song|titel|track|stück)";
+    private static final Pattern NEXT = Pattern.compile("(?:^| )nächste[nrs]? " + TRACK + "\\b"
+            + "|" + TRACK + " überspringen|^überspringe?n?$|^skip$");
+    private static final Pattern PREVIOUS = Pattern.compile("\\b(?:letzte|vorherige|vorige)[nrs]? "
+            + TRACK + "\\b|\\b" + TRACK + " zurück$");
+    private static final Pattern PAUSE = Pattern.compile("^(?:pause|pausieren?|stopp?)$"
+            + "|\\b" + MUSIC + " (?:.* )?(?:aus|stopp?|stoppen|pause|pausieren|anhalten|beenden"
+            + "|ausschalten|ausmachen)$"
+            + "|^(?:stoppe?|pausiere?|beende|halte?) (?:.* )?" + MUSIC + "(?: an)?$");
+    private static final Pattern PLAY = Pattern.compile("^(?:play|abspielen|weiter|weiterspielen"
+            + "|fortsetzen|(?:spiele?|mache?) weiter)$"
+            + "|\\b" + MUSIC + " (?:.* )?(?:an|weiter|abspielen|weiterspielen|starten|fortsetzen"
+            + "|anmachen|einschalten)$"
+            + "|^(?:starte?|spiele?) (?:(?:mal|etwas|die|meine) )*(?:musik|wiedergabe)$");
+    private static final String WISH = "(?:(?:mir|mal|nochmal|bitte|doch|jetzt|etwas|was|von|das lied"
+            + "|den song|den titel|(?:musik|lieder|songs) von) )*(.+?)";
+    /** Each captures what to play. */
+    private static final Pattern[] SEARCH = {
+            Pattern.compile("^(?:(?:kannst|könntest|du|bitte) )*spiele? " + WISH + "(?: ab)?$"),
+            Pattern.compile("^(?:(?:kannst|könntest|du|bitte) )*" + WISH + " (?:ab)?spielen$"),
+    };
+    /** "Öffne Spotify und spiel ..." */
+    private static final Pattern OPEN_AND_SEARCH = Pattern.compile(
+            "(?:^| )(?:öffne|starte?) (.+?) und spiele? " + WISH + "(?: ab)?$");
 
     private static final String POLITE = "(?:(?:bitte|doch|mal|jetzt|an|die|den|meine?n?) )*";
     /** What follows the name of an AI: the question. */
@@ -58,8 +95,12 @@ final class VoiceCommand {
     final Type type;
     /** For {@link Type#TIMER}: how long, or 0 if the user did not say. */
     final long duration;
-    /** For {@link Type#OPEN}: every name the speech recognition considers possible, likeliest first. */
-    final List<String> apps = new ArrayList<>();
+    /**
+     * For {@link Type#OPEN} and {@link Type#CALL}: every name the speech recognition considers
+     * possible, likeliest first. For {@link Type#MUSIC_SEARCH}: what to play, maybe followed by
+     * "auf" and the app to use.
+     */
+    final List<String> names = new ArrayList<>();
 
     /** For {@link Type#ASK_AI} and {@link Type#AI_NEWS}: which one, or null for all of them. */
     final Ai ai;
@@ -88,9 +129,9 @@ final class VoiceCommand {
             if (c == null) continue;
             if (command == null) {
                 command = c;
-            } else if (command.type == Type.OPEN && c.type == Type.OPEN
-                    && !command.apps.contains(c.apps.get(0))) {
-                command.apps.add(c.apps.get(0));
+            } else if ((command.type == Type.OPEN || command.type == Type.CALL) && c.type == command.type
+                    && !command.names.contains(c.names.get(0))) {
+                command.names.add(c.names.get(0));
             }
         }
         return command;
@@ -102,13 +143,30 @@ final class VoiceCommand {
         if (question != null) return question;
 
         String said = NAME.matcher(simplify(guess)).replaceFirst("");
+        said = POLITE_END.matcher(said).replaceFirst("");
+        Matcher both = OPEN_AND_SEARCH.matcher(said);
+        if (both.find()) return named(Type.MUSIC_SEARCH, both.group(2) + " auf " + both.group(1));
         for (Pattern p : OPEN) {
             Matcher m = p.matcher(said);
             if (m.find()) return open(m.group(1));
         }
+        for (Pattern p : CALL) {
+            Matcher m = p.matcher(said);
+            if (m.find()) return named(Type.CALL, m.group(1));
+        }
         if (TIMER.matcher(said).find()) {
             return END.matcher(said).find() ? new VoiceCommand(Type.TIMER_STOP, 0)
                     : new VoiceCommand(Type.TIMER, duration(said));
+        }
+        Type music = NEXT.matcher(said).find() ? Type.MUSIC_NEXT
+                : PREVIOUS.matcher(said).find() ? Type.MUSIC_PREVIOUS
+                : PAUSE.matcher(said).find() ? Type.MUSIC_PAUSE
+                : PLAY.matcher(said).find() ? Type.MUSIC_PLAY
+                : null;
+        if (music != null) return new VoiceCommand(music, 0);
+        for (Pattern p : SEARCH) {
+            Matcher m = p.matcher(said);
+            if (m.find()) return named(Type.MUSIC_SEARCH, m.group(1));
         }
         Matcher start = START.matcher(said);
         if (start.find()) return open(start.group(1));
@@ -158,8 +216,12 @@ final class VoiceCommand {
     }
 
     private static VoiceCommand open(String app) {
-        VoiceCommand c = new VoiceCommand(Type.OPEN, 0);
-        c.apps.add(POLITE_END.matcher(app).replaceFirst(""));
+        return named(Type.OPEN, POLITE_END.matcher(app).replaceFirst(""));
+    }
+
+    private static VoiceCommand named(Type type, String name) {
+        VoiceCommand c = new VoiceCommand(type, 0);
+        c.names.add(name);
         return c;
     }
 

@@ -312,11 +312,14 @@ public class JarvisClockView extends View {
         String[] lines = item.label.split("\n");
         boolean number = lines[0].length() <= 2;
         Paint first = number ? bigText : smallText;
-        first.setTextSize(r * (number ? 0.22f : 0.105f));
+        int length = lines.length > 1 ? Math.max(lines[0].length(), lines[1].length()) : lines[0].length();
+        // People's names may be long, but have to stay between the rim and the next item.
+        float size = 0.105f * Math.min(1f, 7.5f / length);
+        first.setTextSize(r * (number ? 0.22f : size));
         glow(first, number ? Color.WHITE : color, color);
         c.drawText(lines[0], x, y + r * (lines.length == 1 ? 0.035f : number ? 0.05f : 0f), first);
         if (lines.length > 1) {
-            smallText.setTextSize(r * (number ? 0.085f : 0.105f));
+            smallText.setTextSize(r * (number ? 0.085f : size));
             glow(smallText, color, color);
             c.drawText(lines[1], x, y + r * (number ? 0.15f : 0.12f), smallText);
         }

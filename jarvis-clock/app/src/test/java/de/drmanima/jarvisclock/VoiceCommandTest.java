@@ -101,6 +101,75 @@ public class VoiceCommandTest {
     }
 
     @Test
+    public void callsPeople() {
+        assertCalls("anna", "Ruf Anna an");
+        assertCalls("anna müller", "Rufe bitte Anna Müller an.");
+        assertCalls("mama", "Jarvis, ruf mal meine Mama an");
+        assertCalls("mama", "Kannst du bitte Mama anrufen");
+        assertCalls("mama", "Mama anrufen");
+        assertCalls("dr weber", "Ruf bei Dr. Weber an");
+        assertCalls("anna", "Ruf Anna zurück");
+        assertCalls("anna", "Ruf Anna an bitte");
+        assertCalls("anna", "Telefoniere mit Anna");
+        assertCalls("anna auf dem handy", "Ruf Anna auf dem Handy an");
+        assertCalls("0171 1234567", "Ruf 0171 1234567 an");
+        assertCalls("+49 171 1234567", "Wähle die Nummer +49 171 1234567");
+        assertCalls("klaus", "Ruf Klaus an");
+    }
+
+    @Test
+    public void keepsEveryGuessOfAPersonsName() {
+        assertEquals(Arrays.asList("anna meier", "anna maier"), VoiceCommand.parse(
+                Arrays.asList("Ruf Anna Meier an", "ruf Anna Maier an", "öffne Anna")).names);
+    }
+
+    @Test
+    public void controlsTheMusic() {
+        for (String s : new String[]{"Pause", "Stopp", "Musik aus", "Musik stopp", "Stoppe die Musik",
+                "Halt die Musik an", "Pausiere Spotify", "Mach die Musik aus", "Musik pausieren"}) {
+            assertType(VoiceCommand.Type.MUSIC_PAUSE, s);
+        }
+        for (String s : new String[]{"Weiter", "Spiel weiter", "Musik an", "Mach Musik an", "Abspielen",
+                "Spotify abspielen", "Musik weiter", "Starte die Musik", "Spiel Musik", "Spiel mal etwas Musik",
+                "Kannst du Musik abspielen", "Play"}) {
+            assertType(VoiceCommand.Type.MUSIC_PLAY, s);
+        }
+        for (String s : new String[]{"Nächstes Lied", "Spiel das nächste Lied", "Nächster Song",
+                "Lied überspringen", "Überspringen", "Nächster Titel bitte"}) {
+            assertType(VoiceCommand.Type.MUSIC_NEXT, s);
+        }
+        for (String s : new String[]{"Vorheriges Lied", "Letztes Lied", "Spiel nochmal den vorherigen Song",
+                "Lied zurück"}) {
+            assertType(VoiceCommand.Type.MUSIC_PREVIOUS, s);
+        }
+    }
+
+    @Test
+    public void looksForMusic() {
+        assertPlays("highway to hell", "Spiel Highway to Hell");
+        assertPlays("highway to hell auf spotify", "Spiele bitte Highway to Hell auf Spotify");
+        assertPlays("die ärzte", "Spiel mal was von Die Ärzte");
+        assertPlays("atemlos", "Spiel Atemlos ab");
+        assertPlays("atemlos", "Kannst du Atemlos abspielen");
+        assertPlays("atemlos auf spotify", "Öffne Spotify und spiel Atemlos");
+        assertPlays("musik auf spotify", "Spiel Musik auf Spotify");
+        assertPlays("ein hoch auf uns", "Spiel den Song Ein Hoch auf uns");
+    }
+
+    @Test
+    public void musicDoesNotGetInTheWayOfOtherCommands() {
+        assertType(VoiceCommand.Type.LOUDER, "Mach die Musik lauter");
+        assertType(VoiceCommand.Type.QUIETER, "Musik leiser");
+        assertType(VoiceCommand.Type.TIMER_STOP, "Stoppe den Timer");
+        assertType(VoiceCommand.Type.LIGHT_OFF, "Licht aus");
+        assertType(VoiceCommand.Type.LIGHT_ON, "Mach das Licht an");
+        assertType(VoiceCommand.Type.AGENDA, "Wann ist mein nächster Termin");
+        assertOpens("spotify", "Starte Spotify");
+        assertOpens("spiele", "Öffne Spiele");
+        assertAsks(Ai.CLAUDE, "Welches Lied ich spielen soll", "Frag Claude, welches Lied ich spielen soll");
+    }
+
+    @Test
     public void handsQuestionsToAnAi() {
         assertAsks(Ai.CLAUDE, "Wie wird das Wetter in Hamburg?", "Frag Claude, wie wird das Wetter in Hamburg?");
         assertAsks(Ai.CLAUDE, "Nach einem Rezept für Linsensuppe", "frag mal Claude nach einem Rezept für Linsensuppe");
@@ -182,12 +251,22 @@ public class VoiceCommandTest {
     public void keepsEveryGuessOfAnAppName() {
         VoiceCommand c = VoiceCommand.parse(
                 Arrays.asList("öffne Triemer", "öffne Threema", "öffne threema", "Licht an"));
-        assertEquals(Arrays.asList("triemer", "threema"), c.apps);
+        assertEquals(Arrays.asList("triemer", "threema"), c.names);
     }
 
     private static void assertOpens(String app, String said) {
         assertType(VoiceCommand.Type.OPEN, said);
-        assertEquals(said, Collections.singletonList(app), parse(said).apps);
+        assertEquals(said, Collections.singletonList(app), parse(said).names);
+    }
+
+    private static void assertCalls(String name, String said) {
+        assertType(VoiceCommand.Type.CALL, said);
+        assertEquals(said, Collections.singletonList(name), parse(said).names);
+    }
+
+    private static void assertPlays(String wish, String said) {
+        assertType(VoiceCommand.Type.MUSIC_SEARCH, said);
+        assertEquals(said, Collections.singletonList(wish), parse(said).names);
     }
 
     private static void assertAsks(Ai ai, String question, String said) {

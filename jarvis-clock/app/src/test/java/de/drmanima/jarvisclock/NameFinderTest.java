@@ -11,11 +11,12 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
-public class AppFinderTest {
+public class NameFinderTest {
 
     private final List<FavoriteApps.App> installed = new ArrayList<>();
 
@@ -70,6 +71,26 @@ public class AppFinderTest {
         assertFinds("Kamera", "threma", "kamera");
     }
 
+    @Test
+    public void knowsNamesThatSoundTheSame() {
+        assertSoundsLike("Anna Meyer", "anna maier");
+        assertSoundsLike("Anna Meyer", "meier");
+        assertSoundsLike("Stephan Schmidt", "stefan schmitt");
+        assertSoundsLike("Kathrin Groß", "catrin gross");
+        assertSoundsLike("Philipp", "filip");
+        assertSoundsLike("Sophie", "sofie");
+        assertSoundsLike("Jörg Müller", "jörg mueller");
+        assertSoundsLike("", "anna mohr");
+        assertSoundsLike("", "uwe");
+    }
+
+    private static void assertSoundsLike(String expected, String spoken) {
+        List<String> names = Arrays.asList("Anna Meyer", "Stephan Schmidt", "Kathrin Groß", "Philipp",
+                "Sophie", "Jörg Müller", "Bo");
+        assertEquals(spoken, expected, String.join(", ",
+                NameFinder.soundAlike(Collections.singletonList(spoken), names, n -> n)));
+    }
+
     private void install(String... labels) {
         for (String label : labels) {
             installed.add(new FavoriteApps.App(new ComponentName(label, label), label, ""));
@@ -78,7 +99,8 @@ public class AppFinderTest {
 
     private void assertFinds(String expected, String... guesses) {
         List<String> labels = new ArrayList<>();
-        for (FavoriteApps.App app : AppFinder.find(Arrays.asList(guesses), installed)) labels.add(app.label);
+        for (FavoriteApps.App app : NameFinder.find(
+                Arrays.asList(guesses), installed, a -> a.label, a -> a.nickname)) labels.add(app.label);
         assertEquals(expected, String.join(", ", labels));
     }
 }

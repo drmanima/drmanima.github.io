@@ -218,7 +218,8 @@ public class HeyJarvisTest {
         shadowOf(app().getSystemService(KeyguardManager.class)).setIsDeviceLocked(true);
         start();
         for (String command : new String[]{"Was steht an", "öffne Maps",
-                "Frag Claude wie spät es ist", "Was sagen meine KIs"}) {
+                "Frag Claude wie spät es ist", "Was sagen meine KIs", "Ruf 0171 1234567 an",
+                "Spiel Atemlos"}) {
             ShadowToast.reset();
             sayHeyJarvis();
             hear(command);

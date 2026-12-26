@@ -11,6 +11,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.Manifest;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.app.SearchManager;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -27,11 +28,15 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.os.Vibrator;
 import android.provider.CalendarContract;
+import android.provider.ContactsContract;
+import android.provider.ContactsContract.CommonDataKinds.Phone;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.speech.RecognitionService;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -668,6 +673,229 @@ public class ClockServiceTest {
     }
 
     @Test
+    public void callsAfterSayingWhom() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        allowCalls().add("Anna Müller", "0171 1111111", Phone.TYPE_MOBILE);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        assertEquals("Ich rufe Anna Müller an.", letSpeak());
+        assertNull("not before the user could object", nextActivity());
+        finishSpeaking();
+        wait(Duration.ofSeconds(2));
+        assertCalls(Intent.ACTION_CALL, "0171 1111111");
+        wait(Duration.ofSeconds(20));
+        assertNull("only once", nextActivity());
+    }
+
+    @Test
+    public void aTapStopsTheCallAndNothingElse() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        allowCalls().add("Anna Müller", "0171 1111111", Phone.TYPE_MOBILE);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        letSpeak();
+        tap();
+        assertEquals("Anruf abgebrochen", ShadowToast.getTextOfLatestToast());
+        wait(Duration.ofSeconds(20));
+        assertNull(nextActivity());
+        assertEquals(200, lp().width);
+
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        letSpeak();
+        longPress();
+        wait(Duration.ofSeconds(20));
+        assertNull(nextActivity());
+        assertTrue(menuLabels().isEmpty());
+    }
+
+    @Test
+    public void aTapStopsTheCallWhileTheNameIsStillSpoken() throws Exception {
+        allowCalls().add("Anna Müller", "0171 1111111", Phone.TYPE_MOBILE);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        assertFalse(shadowOf(tts()).isShutdown());
+        tap();
+        assertTrue(shadowOf(tts()).isShutdown());
+        wait(Duration.ofSeconds(20));
+        assertNull(nextActivity());
+    }
+
+    @Test
+    public void aNewCommandOrClosingTheClockStopsTheCall() throws Exception {
+        mute();
+        allowCalls().add("Anna Müller", "0171 1111111", Phone.TYPE_MOBILE);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        listen();
+        hear("Licht aus");
+        wait(Duration.ofSeconds(20));
+        assertNull(nextActivity());
+
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        service.destroy();
+        wait(Duration.ofSeconds(20));
+        assertNull(nextActivity());
+    }
+
+    @Test
+    public void callsWithoutSpeakingIfThePhoneIsMuted() throws Exception {
+        mute();
+        allowCalls().add("Anna Müller", "0171 1111111", Phone.TYPE_MOBILE);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        assertEquals("Ich rufe Anna Müller an. Antippen = abbrechen", ShadowToast.getTextOfLatestToast());
+        wait(Duration.ofSeconds(2));
+        assertNull(nextActivity());
+        wait(Duration.ofSeconds(3));
+        assertCalls(Intent.ACTION_CALL, "0171 1111111");
+    }
+
+    @Test
+    public void aHangingSpeechEngineDoesNotDelayTheCallForLong() throws Exception {
+        allowCalls().add("Anna Müller", "0171 1111111", Phone.TYPE_MOBILE);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        wait(Duration.ofSeconds(9));
+        assertCalls(Intent.ACTION_CALL, "0171 1111111");
+        wait(Duration.ofMinutes(2));
+        assertNull(nextActivity());
+    }
+
+    @Test
+    public void asksWhomToCall() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        PhoneBookTest.FakeContacts contacts = allowCalls();
+        contacts.add("Anna Müller", "0171 1111111", Phone.TYPE_MOBILE);
+        contacts.add("Anna Schmidt", "0171 2222222", Phone.TYPE_MOBILE);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        assertEquals("Wen meinst du?", letSpeak());
+        assertEquals(Arrays.asList("Anna Müller", "Anna Schmidt"), menuLabels());
+        tapItem("Anna Schmidt");
+        assertCalls(Intent.ACTION_CALL, "0171 2222222");
+    }
+
+    @Test
+    public void asksIfItIsNotSureWhomToCall() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        allowCalls().add("Jana Meyer", "0171 1111111", Phone.TYPE_MOBILE);
+        listen();
+        hear("Ruf Jana Maier an");
+        waitForApps();
+        assertEquals("Meinst du Jana Meyer? Dann tippe auf den Namen.", letSpeak());
+        wait(Duration.ofSeconds(2));
+        assertNull(nextActivity());
+        tapItem("Jana Meyer");
+        assertCalls(Intent.ACTION_CALL, "0171 1111111");
+    }
+
+    @Test
+    public void asksWhichNumberToCall() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        PhoneBookTest.FakeContacts contacts = allowCalls();
+        contacts.add("Anna Müller", "0171 1111111", Phone.TYPE_MOBILE);
+        contacts.add("Anna Müller", "0431 222222", Phone.TYPE_HOME);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        assertEquals("Welche Nummer von Anna Müller?", letSpeak());
+        assertEquals(2, menuLabels().size());
+        assertTrue(menuLabels().toString(), menuLabels().get(1).endsWith(" …2222"));
+        tapItem(menuLabels().get(1));
+        assertCalls(Intent.ACTION_CALL, "0431 222222");
+    }
+
+    @Test
+    public void saysWhyItCannotCall() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        listen();
+        hear("Ruf Anna an");
+        assertEquals("Ich darf deine Kontakte noch nicht lesen. Erlaube das in der App.", letSpeak());
+
+        PhoneBookTest.FakeContacts contacts = allowCalls();
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        assertEquals("Ich finde anna nicht in deinen Kontakten.", letSpeak());
+
+        for (int i = 0; i < 9; i++) contacts.add("Anna " + i, "0171 111111" + i, Phone.TYPE_MOBILE);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        assertEquals("Da passen zu viele. Sag bitte auch den Nachnamen.", letSpeak());
+        assertTrue(menuLabels().isEmpty());
+    }
+
+    @Test
+    public void onlyShowsTheNumberIfItMayNotCall() throws Exception {
+        mute();
+        allowCalls().add("Anna Müller", "0171 1111111", Phone.TYPE_MOBILE);
+        shadowOf(RuntimeEnvironment.getApplication()).denyPermissions(Manifest.permission.CALL_PHONE);
+        listen();
+        hear("Ruf Anna an");
+        waitForApps();
+        wait(Duration.ofSeconds(5));
+        assertCalls(Intent.ACTION_DIAL, "0171 1111111");
+    }
+
+    @Test
+    public void showsASpokenNumberBeforeCallingIt() {
+        listen();
+        hear("Ruf 0171 1234567 an");
+        assertCalls(Intent.ACTION_DIAL, "01711234567");
+    }
+
+    @Test
+    public void controlsTheMusicOfAnyApp() {
+        for (Object[] c : new Object[][]{{"Pause", KeyEvent.KEYCODE_MEDIA_PAUSE},
+                {"Weiter", KeyEvent.KEYCODE_MEDIA_PLAY}, {"Nächstes Lied", KeyEvent.KEYCODE_MEDIA_NEXT},
+                {"Vorheriges Lied", KeyEvent.KEYCODE_MEDIA_PREVIOUS}}) {
+            listen();
+            hear((String) c[0]);
+            assertTrue("waits until the music is back", mediaKeys().isEmpty());
+            wait(Duration.ofSeconds(1));
+            List<KeyEvent> keys = mediaKeys();
+            assertEquals(2, keys.size());
+            assertEquals(c[1], keys.get(0).getKeyCode());
+            assertEquals(KeyEvent.ACTION_DOWN, keys.get(0).getAction());
+            assertEquals(c[1], keys.get(1).getKeyCode());
+            assertEquals(KeyEvent.ACTION_UP, keys.get(1).getAction());
+            shadowOf(service.get().getSystemService(AudioManager.class)).clearDispatchedMediaKeyEvents();
+        }
+    }
+
+    @Test
+    public void looksForMusicInTheAppTheUserNames() {
+        installPlayer("com.example.spotify", "Spotify");
+        installPlayer("com.example.tube", "YouTube Music");
+        assertPlays("highway to hell", "com.example.spotify", "Spiel Highway to Hell auf Spotify");
+        assertPlays("ein hoch auf uns", null, "Spiel ein Hoch auf uns");
+        assertPlays("", "com.example.spotify", "Spiel Musik auf Spotify");
+        assertPlays("", "com.example.tube", "Spiel YouTube Music");
+    }
+
+    @Test
+    public void saysIfNoAppCanLookForMusic() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        installApp("com.example.mail", "Mail");
+        listen();
+        hear("Spiel Highway to Hell");
+        assertNull(nextActivity());
+        assertEquals("Ich finde keine App, die Musik auf Zuruf spielt.", letSpeak());
+    }
+
+    @Test
     public void handsAQuestionToTheAi() {
         installApp(Ai.CLAUDE.packageName, "Claude");
         acceptText(installApp(Ai.CHATGPT.packageName, "ChatGPT"));
@@ -933,6 +1161,55 @@ public class ClockServiceTest {
         launcher.addCategory(Intent.CATEGORY_LAUNCHER);
         pm.addIntentFilterForActivity(component, launcher);
         return component;
+    }
+
+    private PhoneBookTest.FakeContacts allowCalls() {
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(
+                Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE);
+        return Robolectric.setupContentProvider(
+                PhoneBookTest.FakeContacts.class, ContactsContract.AUTHORITY);
+    }
+
+    private void assertCalls(String action, String number) {
+        Intent call = nextActivity();
+        assertNotNull(call);
+        assertEquals(action, call.getAction());
+        assertEquals("tel", call.getData().getScheme());
+        assertEquals(number, call.getData().getSchemeSpecificPart());
+        assertTrue((call.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+    }
+
+    private void mute() {
+        service.get().getSystemService(AudioManager.class)
+                .setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
+    }
+
+    private void finishSpeaking() {
+        shadowOf(tts()).getUtteranceProgressListener().onDone("jarvis");
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private List<KeyEvent> mediaKeys() {
+        return shadowOf(service.get().getSystemService(AudioManager.class)).getDispatchedMediaKeyEvents();
+    }
+
+    private void installPlayer(String name, String label) {
+        IntentFilter play = new IntentFilter(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH);
+        play.addCategory(Intent.CATEGORY_DEFAULT);
+        ShadowPackageManager pm = shadowOf(service.get().getPackageManager());
+        pm.addIntentFilterForActivity(installApp(name, label), play);
+        pm.getInternalMutablePackageInfo(name).applicationInfo.nonLocalizedLabel = label;
+    }
+
+    private void assertPlays(String query, String app, String said) {
+        listen();
+        hear(said);
+        Intent play = nextActivity();
+        assertNotNull(said, play);
+        assertEquals(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH, play.getAction());
+        assertEquals(said, query, play.getStringExtra(SearchManager.QUERY));
+        assertEquals(said, app, play.getPackage());
+        assertTrue((play.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
     }
 
     private void acceptText(ComponentName app) {
