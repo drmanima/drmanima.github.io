@@ -24,6 +24,7 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.graphics.Rect;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
@@ -39,6 +40,7 @@ import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.util.Pair;
 import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
@@ -58,6 +60,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -108,6 +111,10 @@ public class ClockService extends Service {
     private static final long MUSIC_IS_BACK = 500;
     /** Captures what to play and maybe the app. */
     private static final Pattern ON_APP = Pattern.compile("^(.*) (?:auf|mit|bei|über|in) (.+)$");
+    /** By then, {@link ListenActivity} has made way for the app behind it. */
+    private static final long SCREEN_IS_BACK = 500;
+    /** Most apps have changed the screen by then. */
+    private static final long SCREEN_HAS_REACTED = 1_000;
     /** How long before an appointment it is announced, and how late that may still happen. */
     static final long REMIND_BEFORE = 10 * MINUTE;
     private static final long REMIND_GRACE = 2 * MINUTE;
@@ -115,7 +122,13 @@ public class ClockService extends Service {
     /** What anyone nearby could say, but only the owner of the phone should. */
     private static final Set<VoiceCommand.Type> PRIVATE = EnumSet.of(
             VoiceCommand.Type.OPEN, VoiceCommand.Type.AGENDA, VoiceCommand.Type.ASK_AI,
-            VoiceCommand.Type.AI_NEWS, VoiceCommand.Type.CALL, VoiceCommand.Type.MUSIC_SEARCH);
+            VoiceCommand.Type.AI_NEWS, VoiceCommand.Type.CALL, VoiceCommand.Type.MUSIC_SEARCH,
+            VoiceCommand.Type.TAP, VoiceCommand.Type.SHOW_NUMBERS, VoiceCommand.Type.TAP_NUMBER,
+            VoiceCommand.Type.SCROLL_DOWN, VoiceCommand.Type.SCROLL_UP, VoiceCommand.Type.BACK);
+    /** The numbers come back after these, until the user is done. */
+    private static final Set<VoiceCommand.Type> ON_SCREEN = EnumSet.of(
+            VoiceCommand.Type.TAP, VoiceCommand.Type.TAP_NUMBER, VoiceCommand.Type.SCROLL_DOWN,
+            VoiceCommand.Type.SCROLL_UP, VoiceCommand.Type.BACK);
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable closeMenu = this::closeMenu;
@@ -143,6 +156,14 @@ public class ClockService extends Service {
     private boolean ringing;
     /** Has been announced and starts soon, unless the user objects. */
     private Runnable pendingCall;
+    /** What has a number on the screen, or null. */
+    private List<ScreenControl.Target> numbered;
+    /** The user has asked for numbers and is not done yet. */
+    private boolean keepNumbers;
+    /** How often in a row the user could not be understood while there were numbers. */
+    private int misunderstood;
+    /** What the clock is currently doing with the screen; anything older has been cancelled. */
+    private Object screenJob;
     /** Wall-clock time of the planned wake-up for an appointment, or 0. */
     private long reminderAt;
     /** Start of the last appointment that was announced. */
@@ -327,7 +348,7 @@ public class ClockService extends Service {
         @Override
         public boolean onSingleTapUp(MotionEvent e) {
             tapUsed = ringing || menu != null || speaker.isSpeaking() || ear.isListening()
-                    || pendingCall != null;
+                    || pendingCall != null || numbered != null || keepNumbers;
             repeats = false;
             if (cancelCall()) {
                 toast("Anruf abgebrochen");
@@ -338,6 +359,7 @@ public class ClockService extends Service {
                 tapMenu(e.getX(), e.getY());
                 repeats = menu == before;
             } else {
+                removeNumbers();
                 speaker.stop();
                 stopListening();
             }
@@ -380,6 +402,7 @@ public class ClockService extends Service {
                 return;
             }
             if (ringing || menu != null || ear.isListening()) return;
+            removeNumbers();
             longPressed = true;
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             openMenu();
@@ -548,6 +571,7 @@ public class ClockService extends Service {
     private void onTimerDone() {
         if (ringing || !timer.isDone(uptime())) return;
         closeMenu();
+        removeNumbers();
         stopListening();
         ringing = true;
         view.setRinging(true);
@@ -737,6 +761,7 @@ public class ClockService extends Service {
             ListenActivity.close();
             return;
         }
+        screenJob = null;
         cancelCall();
         closeMenu();
         speaker.stop();
@@ -759,6 +784,7 @@ public class ClockService extends Service {
                 if (denied && byName) {
                     openMicrophoneScreen();
                 } else {
+                    removeNumbers();
                     toast(reason);
                 }
             }
@@ -773,12 +799,21 @@ public class ClockService extends Service {
     }
 
     private void obey(List<String> guesses) {
-        VoiceCommand command = VoiceCommand.parse(guesses);
+        VoiceCommand command = numbered == null ? VoiceCommand.parse(guesses)
+                : VoiceCommand.parse(guesses, numbered.size());
         if (command == null) {
             toast("Das kenne ich nicht: „" + guesses.get(0) + "“");
+            askAgain();
             return;
         }
+        List<ScreenControl.Target> choices = numbered;
+        if (ON_SCREEN.contains(command.type)) {
+            hideNumbers();
+        } else {
+            removeNumbers();
+        }
         if (PRIVATE.contains(command.type) && getSystemService(KeyguardManager.class).isDeviceLocked()) {
+            removeNumbers();
             say("Entsperre dafür zuerst dein Handy.");
             return;
         }
@@ -838,7 +873,167 @@ public class ClockService extends Service {
             case MUSIC_SEARCH:
                 playMusic(command.names.get(0));
                 break;
+            case TAP:
+                tapOn(command.names);
+                break;
+            case SHOW_NUMBERS:
+                keepNumbers = true;
+                numberEverything(SCREEN_IS_BACK);
+                break;
+            case TAP_NUMBER:
+                tapNumber(command.number, choices);
+                break;
+            case HIDE_NUMBERS:
+                // They are already gone.
+                break;
+            case SCROLL_DOWN:
+            case SCROLL_UP:
+                boolean down = command.type == VoiceCommand.Type.SCROLL_DOWN;
+                Rect clock = clockOnScreen();
+                onScreen(SCREEN_IS_BACK, screen -> {
+                    screen.scroll(down, clock);
+                    return null;
+                }, done -> goOn());
+                break;
+            case BACK:
+                onScreen(SCREEN_IS_BACK, screen -> {
+                    screen.goBack();
+                    return null;
+                }, done -> goOn());
+                break;
         }
+    }
+
+    // ---- Screen
+
+    /**
+     * Has something done to the screen in the background, as the app in front has to answer.
+     *
+     * @param then gets the result, unless something else has happened in the meantime
+     */
+    private <T> void onScreen(long delay, Function<ScreenControl, T> what, Consumer<T> then) {
+        ScreenControl screen = ScreenControl.get();
+        if (screen == null) {
+            removeNumbers();
+            say("Ich darf den Bildschirm noch nicht bedienen. Erlaube das in der App.");
+            return;
+        }
+        Object job = screenJob = new Object();
+        handler.postDelayed(() -> {
+            if (screenJob != job) return;
+            new Thread(() -> {
+                T result = what.apply(screen);
+                handler.post(() -> {
+                    if (screenJob == job) then.accept(result);
+                });
+            }, "screen").start();
+        }, delay);
+    }
+
+    private void tapOn(List<String> names) {
+        onScreen(SCREEN_IS_BACK, screen -> {
+            List<ScreenControl.Target> all = screen.targets();
+            List<ScreenControl.Target> found = ScreenControl.named(names, all, true);
+            boolean sure = found.size() == 1;
+            if (found.isEmpty()) found = ScreenControl.named(names, all, false);
+            return new Pair<>(sure, found);
+        }, result -> {
+            if (result.first) {
+                tap(result.second.get(0));
+            } else if (result.second.isEmpty()) {
+                removeNumbers();
+                say("Ich finde hier kein „" + names.get(0)
+                        + "“. Sag „Zeig Nummern“, dann kannst du es auswählen.");
+            } else {
+                showNumbers(result.second);
+                ask("Welches meinst du? Sag die Nummer.");
+            }
+        });
+    }
+
+    private void tapNumber(int number, List<ScreenControl.Target> choices) {
+        if (number > choices.size()) {
+            toast("Die Nummer " + number + " gibt es hier nicht");
+            showNumbers(choices);
+            askAgain();
+        } else {
+            tap(choices.get(number - 1));
+        }
+    }
+
+    private void tap(ScreenControl.Target target) {
+        onScreen(0, screen -> screen.tap(target), done -> {
+            if (!done) toast("Der Bildschirm hat sich geändert");
+            goOn();
+        });
+    }
+
+    /** The user can choose the next number, if there have been numbers before. */
+    private void goOn() {
+        if (keepNumbers) numberEverything(SCREEN_HAS_REACTED);
+    }
+
+    private void numberEverything(long delay) {
+        onScreen(delay, ScreenControl::targets, targets -> {
+            if (targets.isEmpty()) {
+                removeNumbers();
+                say("Ich finde hier nichts zum Antippen.");
+                return;
+            }
+            misunderstood = 0;
+            showNumbers(targets);
+            listen(true);
+        });
+    }
+
+    private void showNumbers(List<ScreenControl.Target> targets) {
+        ScreenControl screen = ScreenControl.get();
+        if (screen == null) return;
+        numbered = targets;
+        screen.showNumbers(targets);
+    }
+
+    /** Until the screen has changed. */
+    private void hideNumbers() {
+        numbered = null;
+        if (ScreenControl.get() != null) ScreenControl.get().hideNumbers();
+    }
+
+    /** Also cancels whatever the clock is doing with the screen. */
+    private void removeNumbers() {
+        screenJob = null;
+        keepNumbers = false;
+        misunderstood = 0;
+        hideNumbers();
+    }
+
+    /** Listens as soon as the clock is silent, so that it does not hear itself. */
+    private void ask(String question) {
+        if (isMuted()) {
+            toast(question);
+            listen(true);
+            return;
+        }
+        Object job = screenJob = new Object();
+        speak(question, AudioAttributes.USAGE_MEDIA, question, failed -> {
+            if (screenJob == job) listen(true);
+        });
+    }
+
+    /** One more try, but not an endless one: it might be the television that speaks. */
+    private void askAgain() {
+        if (numbered == null) return;
+        if (++misunderstood > 1) {
+            removeNumbers();
+        } else {
+            listen(true);
+        }
+    }
+
+    private Rect clockOnScreen() {
+        int[] corner = new int[2];
+        view.getLocationOnScreen(corner);
+        return new Rect(corner[0], corner[1], corner[0] + view.getWidth(), corner[1] + view.getHeight());
     }
 
     // ---- Calls
@@ -1156,6 +1351,7 @@ public class ClockService extends Service {
         mayWaitForName = false;
         if (view != null) {
             cancelCall();
+            removeNumbers();
             silence();
             stopListening();
             wakeWord.close();

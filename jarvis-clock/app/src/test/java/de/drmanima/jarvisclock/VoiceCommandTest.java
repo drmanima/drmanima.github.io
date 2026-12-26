@@ -170,6 +170,76 @@ public class VoiceCommandTest {
     }
 
     @Test
+    public void tapsOnWhatTheUserNames() {
+        assertTaps("senden", "Tippe auf Senden");
+        assertTaps("senden", "Hey Jarvis, tipp mal auf Senden");
+        assertTaps("senden", "Kannst du bitte auf Senden tippen");
+        assertTaps("senden", "Drücke Senden");
+        assertTaps("senden", "Drück auf den Knopf Senden");
+        assertTaps("senden", "Klick auf den Senden Button");
+        assertTaps("senden", "Senden antippen");
+        assertTaps("senden", "Tipp Senden an");
+        assertTaps("spotify öffnen", "Tippe auf Spotify öffnen");
+        assertTaps("pause", "Drück auf Pause");
+        assertTaps("anna anrufen", "Tippe auf Anna anrufen");
+        assertTaps("7", "Tippe auf 7");
+        assertEquals(Arrays.asList("senden", "enden"), VoiceCommand.parse(
+                Arrays.asList("Tippe auf Senden", "tippe auf enden", "tippe auf Senden")).names);
+    }
+
+    @Test
+    public void showsNumbers() {
+        for (String s : new String[]{"Zeig Nummern", "Zeige mir die Nummern", "Nummern anzeigen",
+                "Zeig mal alle Nummern an", "Nummern", "Zeig die Zahlen"}) {
+            assertType(VoiceCommand.Type.SHOW_NUMBERS, s);
+        }
+        for (String s : new String[]{"Nummern weg", "Nummern ausblenden", "Nummern aus"}) {
+            assertType(VoiceCommand.Type.HIDE_NUMBERS, s);
+        }
+    }
+
+    @Test
+    public void scrollsAndGoesBack() {
+        for (String s : new String[]{"Runter", "Scroll runter", "Scrolle nach unten", "Weiter runter",
+                "Noch ein Stück runter", "Nach unten scrollen", "Weiter nach unten"}) {
+            assertType(VoiceCommand.Type.SCROLL_DOWN, s);
+        }
+        for (String s : new String[]{"Hoch", "Scroll hoch", "Scrolle nach oben", "Wieder nach oben", "Rauf"}) {
+            assertType(VoiceCommand.Type.SCROLL_UP, s);
+        }
+        for (String s : new String[]{"Zurück", "Geh zurück", "Geh bitte einen Schritt zurück"}) {
+            assertType(VoiceCommand.Type.BACK, s);
+        }
+        assertType(VoiceCommand.Type.MUSIC_PREVIOUS, "Lied zurück");
+        assertType(VoiceCommand.Type.MUSIC_PLAY, "Weiter");
+        assertType(VoiceCommand.Type.CALL, "Ruf Anna zurück");
+    }
+
+    @Test
+    public void understandsBareNumbersWhileTheyAreShown() {
+        assertTapsNumber(7, "7");
+        assertTapsNumber(7, "Sieben");
+        assertTapsNumber(7, "Drück 7");
+        assertTapsNumber(7, "Tippe auf die 7");
+        assertTapsNumber(7, "Nummer 7 bitte");
+        assertTapsNumber(12, "Jarvis, nimm die Zwölf");
+        assertTapsNumber(2, "drei hundert", "20", "2");
+        assertTapsNumber(20, "20", "zwanzig");
+        assertNull(VoiceCommand.parse(Collections.singletonList("7")));
+    }
+
+    @Test
+    public void knowsWhenTheUserIsDoneWithTheNumbers() {
+        for (String s : new String[]{"Fertig", "Danke", "Stopp", "Ende", "Abbrechen", "Nummern weg"}) {
+            assertEquals(s, VoiceCommand.Type.HIDE_NUMBERS, withNumbers(s).type);
+        }
+        assertEquals(VoiceCommand.Type.SCROLL_DOWN, withNumbers("runter").type);
+        assertEquals(VoiceCommand.Type.TAP, withNumbers("Tippe auf Senden").type);
+        assertEquals(VoiceCommand.Type.TIMER, withNumbers("Timer 10 Minuten").type);
+        assertNull(withNumbers("Banane"));
+    }
+
+    @Test
     public void handsQuestionsToAnAi() {
         assertAsks(Ai.CLAUDE, "Wie wird das Wetter in Hamburg?", "Frag Claude, wie wird das Wetter in Hamburg?");
         assertAsks(Ai.CLAUDE, "Nach einem Rezept für Linsensuppe", "frag mal Claude nach einem Rezept für Linsensuppe");
@@ -257,6 +327,22 @@ public class VoiceCommandTest {
     private static void assertOpens(String app, String said) {
         assertType(VoiceCommand.Type.OPEN, said);
         assertEquals(said, Collections.singletonList(app), parse(said).names);
+    }
+
+    private static void assertTaps(String name, String said) {
+        assertType(VoiceCommand.Type.TAP, said);
+        assertEquals(said, Collections.singletonList(name), parse(said).names);
+    }
+
+    private static VoiceCommand withNumbers(String... guesses) {
+        return VoiceCommand.parse(Arrays.asList(guesses), 15);
+    }
+
+    private static void assertTapsNumber(int number, String... guesses) {
+        VoiceCommand c = withNumbers(guesses);
+        assertNotNull(guesses[0], c);
+        assertEquals(guesses[0], VoiceCommand.Type.TAP_NUMBER, c.type);
+        assertEquals(guesses[0], number, c.number);
     }
 
     private static void assertCalls(String name, String said) {

@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
     private Button calendar;
     private Button aiNews;
     private Button calls;
+    private Button screenControl;
     /** Missing on phones that are too old for it. */
     private Switch wakeWord;
 
@@ -89,6 +90,9 @@ public class MainActivity extends Activity {
         aiNews.setText("Mitteilungen meiner KIs vorlesen");
         aiNews.setOnClickListener(v -> explainNotificationAccess());
 
+        screenControl = new Button(this);
+        screenControl.setOnClickListener(v -> changeScreenControl());
+
         Button apps = new Button(this);
         apps.setText("Apps fürs Schnellmenü");
         apps.setOnClickListener(v -> withApps(this::showAppChoice));
@@ -107,7 +111,7 @@ public class MainActivity extends Activity {
 
         TextView help = new TextView(this);
         help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nTippen während einer Ansage = Ruhe\nBenachrichtigung antippen = beenden"
-                + "\n\nNach SPRECHEN im Schnellmenü oder nach „Hey Jarvis“ und dem Ton zum Beispiel:\n„Öffne Maps“\n„Ruf Anna an“ oder „Ruf Anna auf dem Handy an“\n„Pause“, „Weiter“ oder „Nächstes Lied“\n„Spiel … auf Spotify“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“\n„Frag Claude, …“ oder „Frag ChatGPT, …“\n„Was sagen meine KIs?“");
+                + "\n\nNach SPRECHEN im Schnellmenü oder nach „Hey Jarvis“ und dem Ton zum Beispiel:\n„Öffne Maps“\n„Ruf Anna an“ oder „Ruf Anna auf dem Handy an“\n„Pause“, „Weiter“ oder „Nächstes Lied“\n„Spiel … auf Spotify“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“\n„Frag Claude, …“ oder „Frag ChatGPT, …“\n„Was sagen meine KIs?“\n„Tippe auf Senden“\n„Zeig Nummern“, dann „7“, „Runter“, „Zurück“ und „Fertig“");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
@@ -119,6 +123,7 @@ public class MainActivity extends Activity {
         root.addView(calendar);
         root.addView(calls);
         root.addView(aiNews);
+        root.addView(screenControl);
         root.addView(apps);
         root.addView(nicknames);
         root.addView(speakTimer);
@@ -152,19 +157,37 @@ public class MainActivity extends Activity {
         }
         calls.setVisibility(mayCall ? View.GONE : View.VISIBLE);
         aiNews.setVisibility(AiNotifications.isAllowed(this) ? View.GONE : View.VISIBLE);
+        showScreenControl(ScreenControl.isAllowed(this));
         updateClock();
     }
 
     private void explainNotificationAccess() {
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
-                .setTitle("Zugriff auf Mitteilungen")
-                .setPositiveButton("Weiter", (d, which) -> open(
-                        new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
-                .setNegativeButton("Abbrechen", null);
-        String text = "Auf „Was sagen meine KIs?“ liest die Uhr vor, was Claude und ChatGPT melden."
+        explainAccess("Zugriff auf Mitteilungen", Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS,
+                "Auf „Was sagen meine KIs?“ liest die Uhr vor, was Claude und ChatGPT melden."
                 + "\n\nAndroid gibt den Zugriff nur für alle Mitteilungen zusammen. Die Uhr liest nur die"
                 + " von Claude und ChatGPT, speichert nichts und hat keinen Internetzugriff."
-                + "\n\nTippe auf „Weiter“ und schalte dort „Jarvis Uhr“ ein.";
+                + "\n\nTippe auf „Weiter“ und schalte dort „Jarvis Uhr“ ein.");
+    }
+
+    private void explainScreenControl() {
+        explainAccess("Zugriff auf den Bildschirm", Settings.ACTION_ACCESSIBILITY_SETTINGS,
+                "Auf „Tippe auf Senden“ drückt die Uhr den Knopf, auf dem das steht. Auf „Zeig Nummern“"
+                + " bekommt jeder Knopf eine Nummer, die du nur noch sagen musst."
+                + "\n\nAndroid erlaubt das nur über die Bedienungshilfen, und dieser Zugriff ist mächtig:"
+                + " Die App kann damit alles lesen, was auf dem Bildschirm steht, und überall tippen."
+                + "\n\nDie Uhr liest den Bildschirm nur, wenn du es ihr sagst, und nur bei entsperrtem"
+                + " Handy. Sie speichert nichts und hat keinen Internetzugriff. Manche Banking-Apps könnten"
+                + " sich trotzdem daran stören. Du kannst den Zugriff hier jederzeit wieder ausschalten."
+                + "\n\nTippe auf „Weiter“ und schalte dort „Jarvis Uhr“ ein. Oft steht sie unter"
+                + " „Installierte Apps“ oder „Heruntergeladene Apps“.");
+    }
+
+    /** @param settings the screen on which the user can allow it */
+    private void explainAccess(String title, String settings, String text) {
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setPositiveButton("Weiter", (d, which) -> open(new Intent(settings)))
+                .setNegativeButton("Abbrechen", null);
         if (Build.VERSION.SDK_INT >= 33) {
             // Android locks this for apps from outside the Play Store until the user has tried it once.
             text += "\n\nGesperrt? Tippe dort einmal auf den Eintrag, komm hierher zurück und tippe auf"
@@ -174,6 +197,21 @@ public class MainActivity extends Activity {
                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
         }
         dialog.setMessage(text).show();
+    }
+
+    private void changeScreenControl() {
+        if (!ScreenControl.isAllowed(this)) {
+            explainScreenControl();
+        } else if (ScreenControl.get() != null) {
+            ScreenControl.get().switchOff();
+            showScreenControl(false);
+        } else {
+            open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        }
+    }
+
+    private void showScreenControl(boolean allowed) {
+        screenControl.setText(allowed ? "Bildschirm-Bedienung ausschalten" : "Bildschirm per Sprache bedienen");
     }
 
     private void open(Intent settings) {

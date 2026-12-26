@@ -219,7 +219,7 @@ public class HeyJarvisTest {
         start();
         for (String command : new String[]{"Was steht an", "öffne Maps",
                 "Frag Claude wie spät es ist", "Was sagen meine KIs", "Ruf 0171 1234567 an",
-                "Spiel Atemlos"}) {
+                "Spiel Atemlos", "Tippe auf Senden", "Zeig Nummern", "Runter", "Zurück"}) {
             ShadowToast.reset();
             sayHeyJarvis();
             hear(command);

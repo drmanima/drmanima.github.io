@@ -1,10 +1,12 @@
 package de.drmanima.jarvisclock;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -12,13 +14,44 @@ import java.util.regex.Pattern;
 final class VoiceCommand {
 
     enum Type { OPEN, TIMER, TIMER_STOP, LIGHT_ON, LIGHT_OFF, LOUDER, QUIETER, TIME, AGENDA, ASK_AI, AI_NEWS,
-        CALL, MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREVIOUS, MUSIC_SEARCH }
+        CALL, MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREVIOUS, MUSIC_SEARCH,
+        TAP, SHOW_NUMBERS, TAP_NUMBER, HIDE_NUMBERS, SCROLL_DOWN, SCROLL_UP, BACK }
 
     private static final long SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
 
     /** "Jarvis" is spoken with "Dsch", which speech recognition spells in many ways. */
     private static final Pattern NAME = Pattern.compile(
             "^(?:(?:hey|hi|hallo|ok|okay) )?(?:dsch|tsch|dsh|sch|sh|ch|dj|tr|j)[aeo]h?r?[vwfb][iea]ss?\\b ?");
+
+    private static final String PLEASE = "(?:(?:kannst|könntest|du|bitte|mal|doch|dann|jetzt|noch) )*";
+    private static final String BUTTON = "(?:de[nmr] |die |das )?(?:(?:knopf|button|taste|schaltfläche) )?"
+            + "(.+?)(?: (?:knopf|button|taste|schaltfläche))?";
+    /** Each captures what to tap. "Tippe Hallo" would mean typing, so it needs "auf" or "an". */
+    private static final Pattern[] TAP = {
+            Pattern.compile("^" + PLEASE + "(?:tipp|klick|drück)(?:e|en|t)? " + PLEASE + "auf " + BUTTON + "$"),
+            Pattern.compile("^" + PLEASE + "(?:klick|drück)(?:e|en|t)? " + PLEASE + BUTTON + "(?: an)?$"),
+            Pattern.compile("^" + PLEASE + "tipp(?:e|en|t)? " + PLEASE + BUTTON + " an$"),
+            Pattern.compile("^" + PLEASE + "(?:auf )?" + BUTTON + " (?:(?:an)?(?:tippen|klicken)|drücken)$"),
+    };
+    private static final Pattern NUMBER = Pattern.compile("^" + PLEASE
+            + "(?:(?:tipp|klick|drück|nimm|nehm)(?:e|en|t)? )?" + PLEASE
+            + "(?:auf )?(?:die |den )?(?:(?:nummer|zahl) )?(\\S+)"
+            + "(?: (?:(?:an)?(?:tippen|klicken)|drücken))?$");
+    private static final Pattern SHOW_NUMBERS = Pattern.compile("^" + PLEASE + "(?:zeige?n? )?"
+            + "(?:(?:mir|mal|bitte|die|alle) )*(?:nummern?|zahlen)(?: (?:an|zeigen|anzeigen|einblenden))?$");
+    private static final Pattern HIDE_NUMBERS = Pattern.compile(
+            "\\b(?:nummern?|zahlen) (?:weg|aus|ausblenden|verstecken)$");
+    /** Only while there are numbers. */
+    private static final Pattern DONE = Pattern.compile("^(?:(?:ok|okay|danke|ich bin|jetzt) )*"
+            + "(?:fertig|danke|stopp?|ende|beenden?|abbrechen|schluss|genug|nichts)$");
+    private static final String SCROLL = "^(?:(?:bitte|mal|noch|wieder|weiter|etwas|ein|bisschen|stück"
+            + "|ganz|geh|gehe|scrolle?|blättere?|nach) )*";
+    private static final Pattern SCROLL_DOWN = Pattern.compile(
+            SCROLL + "(?:runter|herunter|hinunter|unten)(?: ?(?:scrollen|blättern))?$");
+    private static final Pattern SCROLL_UP = Pattern.compile(
+            SCROLL + "(?:hoch|rauf|herauf|hinauf|oben)(?: ?(?:scrollen|blättern))?$");
+    private static final Pattern BACK = Pattern.compile(
+            "^(?:(?:bitte|mal|wieder|geh|gehe|eins|einmal|einen|schritt) )*zurück$");
 
     private static final String FILLERS = "(?:(?:kannst|könntest|du|bitte|mal|mir|doch|jetzt"
             + "|der|die|das|den|meine?n?|app) )*";
@@ -92,15 +125,20 @@ final class VoiceCommand {
 
     private static final Map<String, Double> NUMBERS = numbers();
 
+    private static final Set<Type> HAS_NAMES = EnumSet.of(Type.OPEN, Type.CALL, Type.TAP);
+
     final Type type;
     /** For {@link Type#TIMER}: how long, or 0 if the user did not say. */
     final long duration;
     /**
-     * For {@link Type#OPEN} and {@link Type#CALL}: every name the speech recognition considers
+     * For {@link Type#OPEN}, {@link Type#CALL} and {@link Type#TAP}: every name the speech recognition considers
      * possible, likeliest first. For {@link Type#MUSIC_SEARCH}: what to play, maybe followed by
      * "auf" and the app to use.
      */
     final List<String> names = new ArrayList<>();
+
+    /** For {@link Type#TAP_NUMBER}: may be higher than any number on the screen. */
+    final int number;
 
     /** For {@link Type#ASK_AI} and {@link Type#AI_NEWS}: which one, or null for all of them. */
     final Ai ai;
@@ -112,6 +150,11 @@ final class VoiceCommand {
     }
 
     private VoiceCommand(Type type, long duration, Ai ai, String question) {
+        this(type, duration, ai, question, 0);
+    }
+
+    private VoiceCommand(Type type, long duration, Ai ai, String question, int number) {
+        this.number = number;
         this.type = type;
         this.duration = duration;
         this.ai = ai;
@@ -129,7 +172,7 @@ final class VoiceCommand {
             if (c == null) continue;
             if (command == null) {
                 command = c;
-            } else if ((command.type == Type.OPEN || command.type == Type.CALL) && c.type == command.type
+            } else if (HAS_NAMES.contains(command.type) && c.type == command.type
                     && !command.names.contains(c.names.get(0))) {
                 command.names.add(c.names.get(0));
             }
@@ -137,13 +180,45 @@ final class VoiceCommand {
         return command;
     }
 
+    /**
+     * For the time in which numbers are on the screen: the user may just say one of them.
+     *
+     * @param count how many numbers there are
+     */
+    static VoiceCommand parse(List<String> guesses, int count) {
+        int tooHigh = 0;
+        for (String guess : guesses) {
+            String said = clean(guess);
+            if (DONE.matcher(said).find()) return new VoiceCommand(Type.HIDE_NUMBERS, 0);
+            Matcher m = NUMBER.matcher(said);
+            int number = m.find() ? (int) number(m.group(1)) : 0;
+            if (number > 0 && number <= count) return tapNumber(number);
+            if (number > 0 && tooHigh == 0) tooHigh = number;
+        }
+        return tooHigh > 0 ? tapNumber(tooHigh) : parse(guesses);
+    }
+
+    private static VoiceCommand tapNumber(int number) {
+        return new VoiceCommand(Type.TAP_NUMBER, 0, null, "", number);
+    }
+
+    /** Without the clock's name and what is only polite. */
+    private static String clean(String guess) {
+        String said = NAME.matcher(simplify(guess)).replaceFirst("");
+        return POLITE_END.matcher(said).replaceFirst("");
+    }
+
     private static VoiceCommand parse(String guess) {
         // First, because the question may sound like any other command.
         VoiceCommand question = question(guess.trim().replaceAll("\\s+", " "));
         if (question != null) return question;
 
-        String said = NAME.matcher(simplify(guess)).replaceFirst("");
-        said = POLITE_END.matcher(said).replaceFirst("");
+        String said = clean(guess);
+        // The name of a button may sound like any other command, too.
+        for (Pattern p : TAP) {
+            Matcher m = p.matcher(said);
+            if (m.find()) return named(Type.TAP, m.group(1));
+        }
         Matcher both = OPEN_AND_SEARCH.matcher(said);
         if (both.find()) return named(Type.MUSIC_SEARCH, both.group(2) + " auf " + both.group(1));
         for (Pattern p : OPEN) {
@@ -181,7 +256,12 @@ final class VoiceCommand {
             }
         }
 
-        Type type = LIGHT.matcher(said).find()
+        Type type = SHOW_NUMBERS.matcher(said).find() ? Type.SHOW_NUMBERS
+                : HIDE_NUMBERS.matcher(said).find() ? Type.HIDE_NUMBERS
+                : SCROLL_DOWN.matcher(said).find() ? Type.SCROLL_DOWN
+                : SCROLL_UP.matcher(said).find() ? Type.SCROLL_UP
+                : BACK.matcher(said).find() ? Type.BACK
+                : LIGHT.matcher(said).find()
                         ? OFF.matcher(said).find() ? Type.LIGHT_OFF : Type.LIGHT_ON
                 : LOUDER.matcher(said).find() ? Type.LOUDER
                 : QUIETER.matcher(said).find() ? Type.QUIETER

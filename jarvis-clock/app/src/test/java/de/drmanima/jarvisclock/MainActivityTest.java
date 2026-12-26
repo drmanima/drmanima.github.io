@@ -2,6 +2,7 @@ package de.drmanima.jarvisclock;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -182,6 +183,32 @@ public class MainActivityTest {
         AiNotificationsTest.allow(controller.get());
         controller.pause().resume();
         assertEquals(View.GONE, button.getVisibility());
+    }
+
+    @Test
+    public void explainsWhatScreenControlMeansBeforeAskingForIt() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        button(controller.get(), "Bildschirm per Sprache bedienen").performClick();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        String text = shadowOf(dialog).getMessage().toString();
+        assertTrue(text, text.contains("alles lesen"));
+        assertTrue(text, text.contains("Banking"));
+        assertEquals(text, Build.VERSION.SDK_INT >= 33, text.contains("Eingeschränkte Einstellungen zulassen"));
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, nextActivity().getAction());
+    }
+
+    @Test
+    public void switchesScreenControlOffAgain() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        ScreenControlTest.allow();
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        controller.pause().resume();
+        button(controller.get(), "Bildschirm-Bedienung ausschalten").performClick();
+        assertNull(ScreenControl.get());
+        assertNull("no dialog", ShadowAlertDialog.getLatestAlertDialog());
+        assertNotNull(button(controller.get(), "Bildschirm per Sprache bedienen"));
     }
 
     private View button(MainActivity activity, String text) {

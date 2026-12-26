@@ -9,6 +9,8 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.Manifest;
+import android.accessibilityservice.AccessibilityService;
+import android.app.KeyguardManager;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.SearchManager;
@@ -40,7 +42,9 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -79,6 +83,11 @@ public class ClockServiceTest {
         start();
         service.get().getSystemService(AudioManager.class)
                 .setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0);
+    }
+
+    @After
+    public void tearDown() {
+        if (ScreenControl.get() != null) ScreenControl.get().onUnbind(null);
     }
 
     private void start() {
@@ -896,6 +905,237 @@ public class ClockServiceTest {
     }
 
     @Test
+    public void tapsOnAButtonByItsName() throws Exception {
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        AccessibilityNodeInfo cancel = screen.addButton("Abbrechen"), send = screen.addButton("Senden");
+        listen();
+        hear("Tippe auf Senden");
+        waitForApps();
+        assertFalse("waits until the screen for listening is gone", ScreenControlTest.isTapped(send));
+        letScreenSettle();
+        assertTrue(ScreenControlTest.isTapped(send));
+        assertFalse(ScreenControlTest.isTapped(cancel));
+        assertEquals(0, numbers());
+        assertFalse(isListening());
+    }
+
+    @Test
+    public void numbersEverythingUntilTheUserIsDone() throws Exception {
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        AccessibilityNodeInfo first = screen.addButton("Anna"), second = screen.addButton("Bernd");
+        listen();
+        hear("Zeig Nummern");
+        letScreenSettle();
+        assertEquals(2, numbers());
+        assertTrue(isListening());
+
+        hear("2");
+        assertEquals("the old numbers are gone at once", 0, numbers());
+        screen.addButton("Neu");
+        letScreenSettle();
+        assertTrue(ScreenControlTest.isTapped(second));
+        assertFalse(ScreenControlTest.isTapped(first));
+        assertEquals("numbers what is there now", 3, numbers());
+
+        hear("runter");
+        letScreenSettle();
+        assertEquals(1, shadowOf(screen.service).getGesturesDispatched().size());
+        assertEquals(3, numbers());
+
+        hear("zurück");
+        letScreenSettle();
+        assertEquals(Arrays.asList(AccessibilityService.GLOBAL_ACTION_BACK),
+                shadowOf(screen.service).getGlobalActionsPerformed());
+        assertEquals(3, numbers());
+
+        hear("fertig");
+        letScreenSettle();
+        assertEquals(0, numbers());
+        assertFalse(isListening());
+    }
+
+    @Test
+    public void silenceOrAnotherCommandRemovesTheNumbers() throws Exception {
+        mute();
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        screen.addButton("Anna");
+        showNumbers();
+        fail(SpeechRecognizer.ERROR_SPEECH_TIMEOUT);
+        letScreenSettle();
+        assertEquals(0, numbers());
+        assertFalse(isListening());
+
+        showNumbers();
+        hear("Timer 10 Minuten");
+        letScreenSettle();
+        assertEquals(0, numbers());
+        assertFalse(isListening());
+        assertEquals("Timer über 10 Minuten läuft.", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void asksOnceMoreIfItDoesNotUnderstandTheNumber() throws Exception {
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        AccessibilityNodeInfo button = screen.addButton("Anna");
+        showNumbers();
+        hear("9");
+        assertEquals("Die Nummer 9 gibt es hier nicht", ShadowToast.getTextOfLatestToast());
+        assertEquals(1, numbers());
+        assertTrue(isListening());
+        hear("Banane");
+        letScreenSettle();
+        assertEquals("but not forever, it might be the television", 0, numbers());
+        assertFalse(isListening());
+        assertFalse(ScreenControlTest.isTapped(button));
+    }
+
+    @Test
+    public void aTapOnTheClockRemovesTheNumbers() throws Exception {
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        screen.addButton("Anna");
+        showNumbers();
+        tap();
+        assertEquals(0, numbers());
+        assertFalse(isListening());
+        assertEquals("and does nothing else", 200, lp().width);
+
+        showNumbers();
+        hear("1");
+        tap();
+        letScreenSettle();
+        assertEquals("they do not come back", 0, numbers());
+        assertEquals(200, lp().width);
+        tap();
+        assertEquals(64, lp().width);
+    }
+
+    @Test
+    public void closingTheClockRemovesTheNumbers() throws Exception {
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        screen.addButton("Anna");
+        showNumbers();
+        service.destroy();
+        letScreenSettle();
+        assertTrue(views().isEmpty());
+    }
+
+    @Test
+    public void aRingingTimerRemovesTheNumbers() throws Exception {
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        screen.addButton("Anna");
+        listen();
+        hear("Timer 5 Sekunden");
+        showNumbers();
+        wait(Duration.ofSeconds(5));
+        assertTrue(isRinging());
+        assertEquals(0, numbers());
+    }
+
+    @Test
+    public void asksWhichOneItShouldTap() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        screen.addButton("Abbrechen");
+        AccessibilityNodeInfo first = screen.addButton("Anna Müller"), second = screen.addButton("Anna Beck");
+        listen();
+        hear("Tippe auf Anna");
+        letScreenSettle();
+        assertEquals("only what fits", 2, numbers());
+        assertFalse("would hear itself", isListening());
+        assertEquals("Welches meinst du? Sag die Nummer.", letSpeak());
+        assertTrue(isListening());
+        hear("zwei");
+        letScreenSettle();
+        assertTrue(ScreenControlTest.isTapped(second));
+        assertFalse(ScreenControlTest.isTapped(first));
+        assertEquals("the question is answered", 0, numbers());
+        assertFalse(isListening());
+    }
+
+    @Test
+    public void doesNotTapIfTheNameOnlyComesClose() throws Exception {
+        mute();
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        AccessibilityNodeInfo button = screen.addButton("Löschen");
+        listen();
+        hear("Tippe auf Lösche");
+        letScreenSettle();
+        assertFalse(ScreenControlTest.isTapped(button));
+        assertEquals("Welches meinst du? Sag die Nummer.", ShadowToast.getTextOfLatestToast());
+        assertEquals(1, numbers());
+        assertTrue(isListening());
+    }
+
+    @Test
+    public void aTapWhileItAsksEndsTheQuestion() throws Exception {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        screen.addButton("Anna Müller");
+        screen.addButton("Anna Beck");
+        listen();
+        hear("Tippe auf Anna");
+        letScreenSettle();
+        assertFalse(shadowOf(tts()).isShutdown());
+        tap();
+        assertTrue(shadowOf(tts()).isShutdown());
+        assertEquals(0, numbers());
+        assertFalse(isListening());
+    }
+
+    @Test
+    public void saysWhatItCannotTap() throws Exception {
+        mute();
+        listen();
+        hear("Tippe auf Senden");
+        letScreenSettle();
+        assertEquals("Ich darf den Bildschirm noch nicht bedienen. Erlaube das in der App.",
+                ShadowToast.getTextOfLatestToast());
+
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        listen();
+        hear("Zeig Nummern");
+        letScreenSettle();
+        assertEquals("Ich finde hier nichts zum Antippen.", ShadowToast.getTextOfLatestToast());
+
+        screen.addButton("Abbrechen");
+        listen();
+        hear("Tippe auf Senden");
+        letScreenSettle();
+        assertEquals("Ich finde hier kein „senden“. Sag „Zeig Nummern“, dann kannst du es auswählen.",
+                ShadowToast.getTextOfLatestToast());
+        assertFalse(isListening());
+    }
+
+    @Test
+    public void doesNotTapOnAScreenThatHasChanged() throws Exception {
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        AccessibilityNodeInfo button = screen.addButton(null);
+        AccessibilityNodeInfo name = screen.addText(button, "Anna");
+        showNumbers();
+        name.setText("Bernd");
+        hear("1");
+        letScreenSettle();
+        assertFalse(ScreenControlTest.isTapped(button));
+        assertEquals("Der Bildschirm hat sich geändert", ShadowToast.getTextOfLatestToast());
+        assertEquals(1, numbers());
+        assertTrue(isListening());
+    }
+
+    @Test
+    public void doesNotTapWhileTheScreenIsLocked() throws Exception {
+        mute();
+        ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
+        AccessibilityNodeInfo button = screen.addButton("Anna");
+        showNumbers();
+        shadowOf(service.get().getSystemService(KeyguardManager.class)).setIsDeviceLocked(true);
+        hear("1");
+        letScreenSettle();
+        assertFalse(ScreenControlTest.isTapped(button));
+        assertEquals("Entsperre dafür zuerst dein Handy.", ShadowToast.getTextOfLatestToast());
+        assertEquals(0, numbers());
+    }
+
+    @Test
     public void handsAQuestionToTheAi() {
         installApp(Ai.CLAUDE.packageName, "Claude");
         acceptText(installApp(Ai.CHATGPT.packageName, "ChatGPT"));
@@ -1161,6 +1401,40 @@ public class ClockServiceTest {
         launcher.addCategory(Intent.CATEGORY_LAUNCHER);
         pm.addIntentFilterForActivity(component, launcher);
         return component;
+    }
+
+    private void showNumbers() throws InterruptedException {
+        listen();
+        hear("Zeig Nummern");
+        letScreenSettle();
+        assertTrue(numbers() > 0);
+        assertTrue(isListening());
+    }
+
+    /** Lets two seconds pass, including what the clock does with the screen in the background. */
+    private void letScreenSettle() throws InterruptedException {
+        for (int i = 0; i < 20; i++) {
+            Thread[] threads = new Thread[Thread.activeCount() + 10];
+            Thread.enumerate(threads);
+            for (Thread t : threads) {
+                if (t != null && t.getName().equals("screen")) t.join(5000);
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+        }
+    }
+
+    /** How many numbers are on the screen. */
+    private int numbers() {
+        int count = 0;
+        for (View v : views()) {
+            if (v instanceof NumbersView) count += ((NumbersView) v).count();
+        }
+        return count;
+    }
+
+    private boolean isListening() {
+        SpeechRecognizer latest = ShadowSpeechRecognizer.getLatestSpeechRecognizer();
+        return latest != null && !shadowOf(latest).isDestroyed();
     }
 
     private PhoneBookTest.FakeContacts allowCalls() {
