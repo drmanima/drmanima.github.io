@@ -218,7 +218,7 @@ async function firstStart() {
   let tick = 0;
   await new Promise(finish => {
     const loop = now => {
-      const dt = Math.min(0.1, (now - before) / 1000);
+      const dt = Math.min(0.4, (now - before) / 1000);       // real time, also on a slow phone
       before = now;
       st.hold = Math.max(0, Math.min(1, st.hold + (down ? dt / 1.9 : -dt * 1.6)));
       const n = Math.floor(st.hold * 16);

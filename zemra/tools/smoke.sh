@@ -21,7 +21,7 @@ tap() { $adb shell input tap "$1" "$2"; }
 $adb install zemra-test.apk
 $adb shell am start -W -n de.drmanima.zemra/.MainActivity | tee ci/start.txt
 sleep 14; shot start
-$adb shell input swipe 270 505 270 505 4500; sleep 1; shot greeting
+$adb shell input swipe 270 505 270 505 8000; sleep 1; shot greeting
 sleep 14; shot greeting2
 sleep 14; shot home
 $adb shell input swipe 420 700 90 700 200; sleep 4; shot day
