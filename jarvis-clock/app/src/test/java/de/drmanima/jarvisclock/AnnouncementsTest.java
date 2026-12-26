@@ -1,6 +1,8 @@
 package de.drmanima.jarvisclock;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -98,6 +100,48 @@ public class AnnouncementsTest {
                 + " Dazu 2 weitere.", Announcements.agenda(now, events));
         assertEquals("Heute um 10 Uhr: T0. Heute um 11 Uhr: T1. Heute um 12 Uhr: T2. Heute um 13 Uhr: T3."
                 + " Dazu ein weiterer.", Announcements.agenda(now, events.subList(0, 5)));
+    }
+
+    @Test
+    public void whatTheAisHaveToSay() {
+        long now = at(23, 14, 0);
+        assertEquals("Claude um 7 Uhr 12: Abgleich fertig. ChatGPT gestern um 18 Uhr: Dein Plan steht!"
+                        + " Claude vor 3 Tagen: Bist du noch da?",
+                Announcements.aiNews(now, null, Arrays.asList(
+                        message(Ai.CLAUDE, at(23, 7, 12), "Abgleich fertig"),
+                        message(Ai.CHATGPT, at(22, 18, 0), "Dein Plan steht!"),
+                        message(Ai.CLAUDE, at(20, 9, 0), "Bist du noch da?"))));
+    }
+
+    @Test
+    public void saysIfTheAisAreSilent() {
+        long now = at(23, 14, 0);
+        assertEquals("Von deinen KIs ist gerade keine Mitteilung da.",
+                Announcements.aiNews(now, null, Collections.emptyList()));
+        assertEquals("Von ChatGPT ist gerade keine Mitteilung da.",
+                Announcements.aiNews(now, Ai.CHATGPT, Collections.emptyList()));
+    }
+
+    @Test
+    public void nobodyWantsToListenForMinutes() {
+        long now = at(23, 14, 0);
+        StringBuilder text = new StringBuilder("Anfang");
+        for (int i = 0; i < 100; i++) text.append(" Wort").append(i);
+        List<AiNotifications.Message> messages = new ArrayList<>();
+        for (int i = 0; i < 5; i++) messages.add(message(Ai.CLAUDE, at(23, 12 - i, 0), text.toString()));
+
+        String spoken = Announcements.aiNews(now, null, messages);
+        assertTrue(spoken, spoken.startsWith("Claude um 12 Uhr: Anfang Wort0 "));
+        assertTrue(spoken, spoken.contains("Claude um 10 Uhr: "));
+        assertFalse(spoken, spoken.contains("9 Uhr"));
+        assertTrue(spoken, spoken.endsWith(" Dazu 2 weitere. Den Rest liest du in der App."));
+        assertTrue("words stay whole: " + spoken, spoken.matches(".* Wort\\d+ … Claude um 11 Uhr.*"));
+        // The clock gives up on a speech engine that takes longer than a minute.
+        assertTrue(spoken.length() + " letters", spoken.length() < 750);
+    }
+
+    private static AiNotifications.Message message(Ai ai, long at, String text) {
+        return new AiNotifications.Message(ai, at, text);
     }
 
     private String say(long now) {

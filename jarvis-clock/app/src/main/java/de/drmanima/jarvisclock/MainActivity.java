@@ -3,6 +3,7 @@ package de.drmanima.jarvisclock;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -38,6 +39,7 @@ public class MainActivity extends Activity {
 
     private TextView status;
     private Button calendar;
+    private Button aiNews;
     /** Missing on phones that are too old for it. */
     private Switch wakeWord;
 
@@ -76,6 +78,10 @@ public class MainActivity extends Activity {
         calendar.setOnClickListener(v ->
                 requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, 2));
 
+        aiNews = new Button(this);
+        aiNews.setText("Mitteilungen meiner KIs vorlesen");
+        aiNews.setOnClickListener(v -> explainNotificationAccess());
+
         Button apps = new Button(this);
         apps.setText("Apps fürs Schnellmenü");
         apps.setOnClickListener(v -> withApps(this::showAppChoice));
@@ -94,7 +100,7 @@ public class MainActivity extends Activity {
 
         TextView help = new TextView(this);
         help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nTippen während einer Ansage = Ruhe\nBenachrichtigung antippen = beenden"
-                + "\n\nNach SPRECHEN im Schnellmenü oder nach „Hey Jarvis“ und dem Ton zum Beispiel:\n„Öffne Maps“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“");
+                + "\n\nNach SPRECHEN im Schnellmenü oder nach „Hey Jarvis“ und dem Ton zum Beispiel:\n„Öffne Maps“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“\n„Frag Claude, …“ oder „Frag ChatGPT, …“\n„Was sagen meine KIs?“");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
@@ -104,6 +110,7 @@ public class MainActivity extends Activity {
         root.addView(start);
         root.addView(stop);
         root.addView(calendar);
+        root.addView(aiNews);
         root.addView(apps);
         root.addView(nicknames);
         root.addView(speakTimer);
@@ -131,7 +138,37 @@ public class MainActivity extends Activity {
                 : "Bitte erlaube \"Über anderen Apps einblenden\".");
         calendar.setVisibility(checkSelfPermission(Manifest.permission.READ_CALENDAR)
                 == PackageManager.PERMISSION_GRANTED ? View.GONE : View.VISIBLE);
+        aiNews.setVisibility(AiNotifications.isAllowed(this) ? View.GONE : View.VISIBLE);
         updateClock();
+    }
+
+    private void explainNotificationAccess() {
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle("Zugriff auf Mitteilungen")
+                .setPositiveButton("Weiter", (d, which) -> open(
+                        new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
+                .setNegativeButton("Abbrechen", null);
+        String text = "Auf „Was sagen meine KIs?“ liest die Uhr vor, was Claude und ChatGPT melden."
+                + "\n\nAndroid gibt den Zugriff nur für alle Mitteilungen zusammen. Die Uhr liest nur die"
+                + " von Claude und ChatGPT, speichert nichts und hat keinen Internetzugriff."
+                + "\n\nTippe auf „Weiter“ und schalte dort „Jarvis Uhr“ ein.";
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Android locks this for apps from outside the Play Store until the user has tried it once.
+            text += "\n\nGesperrt? Tippe dort einmal auf den Eintrag, komm hierher zurück und tippe auf"
+                    + " „App-Info“. Wähle oben rechts ⋮ und „Eingeschränkte Einstellungen zulassen“."
+                    + " Danach klappt es über „Weiter“.";
+            dialog.setNeutralButton("App-Info", (d, which) -> open(new Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
+        }
+        dialog.setMessage(text).show();
+    }
+
+    private void open(Intent settings) {
+        try {
+            startActivity(settings);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Diese Einstellung fehlt auf deinem Handy.", Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override

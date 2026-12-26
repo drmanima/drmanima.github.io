@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 /** What the user wants, taken from the text of a German sentence. */
 final class VoiceCommand {
 
-    enum Type { OPEN, TIMER, TIMER_STOP, LIGHT_ON, LIGHT_OFF, LOUDER, QUIETER, TIME, AGENDA }
+    enum Type { OPEN, TIMER, TIMER_STOP, LIGHT_ON, LIGHT_OFF, LOUDER, QUIETER, TIME, AGENDA, ASK_AI, AI_NEWS }
 
     private static final long SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
 
@@ -29,6 +29,19 @@ final class VoiceCommand {
     };
     private static final Pattern START = Pattern.compile("\\bstarte? " + FILLERS + "(.+)");
     private static final Pattern POLITE_END = Pattern.compile("(?: (?:app|bitte|mal|jetzt))+$");
+
+    private static final String POLITE = "(?:(?:bitte|doch|mal|jetzt|an|die|den|meine?n?) )*";
+    /** What follows the name of an AI: the question. */
+    private static final String QUESTION = "\\b(?:[ ,:.]+(?:bitte|doch|mal)\\b)*[ ,:.!?-]*(.*)$";
+    /** For each AI, in the order of {@link Ai#values}. They get the original sentence. */
+    private static final Pattern[] ASK = patterns("(?:^|[ ,.!])frage? " + POLITE + "(?:%s)" + QUESTION);
+    private static final Pattern[] CAN_YOU_ASK =
+            patterns("(?:^|[ ,.!])(?:%s) " + POLITE + "fragen" + QUESTION);
+    private static final Pattern[] AI = patterns("\\b(?:%s)\\b");
+    private static final Pattern ANY_AI = Pattern.compile("\\b(?:k ?i ?s?|kies|kiez|kais)\\b");
+    private static final Pattern NEWS = Pattern.compile("\\b(?:sagt|sagen|gesagt|neues|neuigkeiten"
+            + "|antwort|antwortet|geantwortet|fertig|schreibt|geschrieben|meldet|melden|gemeldet"
+            + "|nachricht|nachrichten|mitteilung|mitteilungen)\\b");
 
     private static final Pattern TIMER = Pattern.compile("\\b(?:timer|teimer|taimer|countdown)\\b");
     private static final Pattern END = Pattern.compile("\\b(?:stopp?e?|stoppen|beenden?|ende|aus"
@@ -48,9 +61,20 @@ final class VoiceCommand {
     /** For {@link Type#OPEN}: every name the speech recognition considers possible, likeliest first. */
     final List<String> apps = new ArrayList<>();
 
+    /** For {@link Type#ASK_AI} and {@link Type#AI_NEWS}: which one, or null for all of them. */
+    final Ai ai;
+    /** For {@link Type#ASK_AI}: may be empty. */
+    final String question;
+
     private VoiceCommand(Type type, long duration) {
+        this(type, duration, null, "");
+    }
+
+    private VoiceCommand(Type type, long duration, Ai ai, String question) {
         this.type = type;
         this.duration = duration;
+        this.ai = ai;
+        this.question = question;
     }
 
     /**
@@ -73,6 +97,10 @@ final class VoiceCommand {
     }
 
     private static VoiceCommand parse(String guess) {
+        // First, because the question may sound like any other command.
+        VoiceCommand question = question(guess.trim().replaceAll("\\s+", " "));
+        if (question != null) return question;
+
         String said = NAME.matcher(simplify(guess)).replaceFirst("");
         for (Pattern p : OPEN) {
             Matcher m = p.matcher(said);
@@ -84,6 +112,16 @@ final class VoiceCommand {
         }
         Matcher start = START.matcher(said);
         if (start.find()) return open(start.group(1));
+        if (NEWS.matcher(said).find()) {
+            List<Ai> named = new ArrayList<>();
+            for (Ai ai : Ai.values()) {
+                if (AI[ai.ordinal()].matcher(said).find()) named.add(ai);
+            }
+            if (named.size() == 1) return new VoiceCommand(Type.AI_NEWS, 0, named.get(0), "");
+            if (!named.isEmpty() || ANY_AI.matcher(said).find()) {
+                return new VoiceCommand(Type.AI_NEWS, 0, null, "");
+            }
+        }
 
         Type type = LIGHT.matcher(said).find()
                         ? OFF.matcher(said).find() ? Type.LIGHT_OFF : Type.LIGHT_ON
@@ -93,6 +131,30 @@ final class VoiceCommand {
                 : AGENDA.matcher(said).find() ? Type.AGENDA
                 : null;
         return type == null ? null : new VoiceCommand(type, 0);
+    }
+
+    /** The question keeps its spelling, as the AI is going to read it. */
+    private static VoiceCommand question(String said) {
+        for (Pattern[] ask : new Pattern[][]{ASK, CAN_YOU_ASK}) {
+            for (Ai ai : Ai.values()) {
+                Matcher m = ask[ai.ordinal()].matcher(said);
+                if (!m.find()) continue;
+                String q = m.group(1);
+                if (!q.isEmpty()) q = q.substring(0, 1).toUpperCase(Locale.GERMAN) + q.substring(1);
+                return new VoiceCommand(Type.ASK_AI, 0, ai, q);
+            }
+        }
+        return null;
+    }
+
+    /** @param pattern with %s in place of the AI's name */
+    private static Pattern[] patterns(String pattern) {
+        Pattern[] patterns = new Pattern[Ai.values().length];
+        for (Ai ai : Ai.values()) {
+            patterns[ai.ordinal()] = Pattern.compile(pattern.replace("%s", ai.spoken),
+                    Pattern.CASE_INSENSITIVE);
+        }
+        return patterns;
     }
 
     private static VoiceCommand open(String app) {

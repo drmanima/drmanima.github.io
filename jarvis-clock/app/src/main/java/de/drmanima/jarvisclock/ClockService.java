@@ -10,6 +10,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -28,6 +31,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.service.notification.NotificationListenerService;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
@@ -731,7 +735,9 @@ public class ClockService extends Service {
             return;
         }
         boolean isPrivate = command.type == VoiceCommand.Type.OPEN
-                || command.type == VoiceCommand.Type.AGENDA;
+                || command.type == VoiceCommand.Type.AGENDA
+                || command.type == VoiceCommand.Type.ASK_AI
+                || command.type == VoiceCommand.Type.AI_NEWS;
         if (isPrivate && getSystemService(KeyguardManager.class).isDeviceLocked()) {
             // Anyone nearby could have said it.
             say("Entsperre dafür zuerst dein Handy.");
@@ -769,7 +775,50 @@ public class ClockService extends Service {
                         ? Announcements.agenda(System.currentTimeMillis(), status.events)
                         : "Ich darf deinen Kalender noch nicht lesen. Erlaube das in der App.");
                 break;
+            case ASK_AI:
+                askAi(command.ai, command.question);
+                break;
+            case AI_NEWS:
+                say(aiNews(command.ai));
+                break;
         }
+    }
+
+    /** Opens the AI's app with the question; the user only has to send it. */
+    private void askAi(Ai ai, String question) {
+        Intent app = getPackageManager().getLaunchIntentForPackage(ai.packageName);
+        if (app == null) {
+            say("Ich finde die App von " + ai.label + " nicht auf deinem Handy.");
+            return;
+        }
+        Intent share = new Intent(Intent.ACTION_SEND)
+                .setPackage(ai.packageName)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, question)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (question.isEmpty()) {
+            launch(app);
+        } else if (share.resolveActivity(getPackageManager()) != null) {
+            launch(share);
+        } else {
+            getSystemService(ClipboardManager.class)
+                    .setPrimaryClip(ClipData.newPlainText("Frage", question));
+            launch(app);
+            toast("Frage kopiert: lange ins Textfeld tippen und einfügen");
+        }
+    }
+
+    private String aiNews(Ai only) {
+        if (!AiNotifications.isAllowed(this)) {
+            return "Ich darf deine Mitteilungen noch nicht lesen. Erlaube das in der App.";
+        }
+        List<AiNotifications.Message> messages = AiNotifications.current(only);
+        if (messages == null) {
+            // Android sometimes forgets to connect it, for example after an update.
+            NotificationListenerService.requestRebind(new ComponentName(this, AiNotifications.class));
+            return "Ich komme gerade nicht an deine Mitteilungen. Versuch es gleich noch einmal.";
+        }
+        return Announcements.aiNews(System.currentTimeMillis(), only, messages);
     }
 
     private void startTimer(long duration) {

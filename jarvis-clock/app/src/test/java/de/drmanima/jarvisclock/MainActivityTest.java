@@ -14,7 +14,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ListView;
@@ -132,6 +134,48 @@ public class MainActivityTest {
     public void oldPhonesCannotListenForTheName() {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).setup().get();
         assertNull(wakeSwitch(activity));
+    }
+
+    @Test
+    public void explainsTheAccessToNotificationsBeforeAskingForIt() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        View button = notificationButton(controller.get());
+        assertEquals(View.VISIBLE, button.getVisibility());
+
+        button.performClick();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        String text = shadowOf(dialog).getMessage().toString();
+        assertTrue(text, text.contains("nur die von Claude und ChatGPT"));
+        // Since Android 13, apps from outside the Play Store have to be unlocked first.
+        boolean needsUnlocking = Build.VERSION.SDK_INT >= 33;
+        assertEquals(text, needsUnlocking, text.contains("Eingeschränkte Einstellungen zulassen"));
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS, nextActivity().getAction());
+        if (needsUnlocking) {
+            button.performClick();
+            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+            shadowOf(Looper.getMainLooper()).idle();
+            Intent info = nextActivity();
+            assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, info.getAction());
+            assertEquals("package:" + controller.get().getPackageName(), info.getDataString());
+        }
+
+        AiNotificationsTest.allow(controller.get());
+        controller.pause().resume();
+        assertEquals(View.GONE, button.getVisibility());
+    }
+
+    private View notificationButton(MainActivity activity) {
+        ArrayList<View> found = new ArrayList<>();
+        activity.findViewById(android.R.id.content)
+                .findViewsWithText(found, "Mitteilungen meiner KIs vorlesen", View.FIND_VIEWS_WITH_TEXT);
+        return found.get(0);
+    }
+
+    private Intent nextActivity() {
+        return shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
     }
 
     private Switch wakeSwitch(MainActivity activity) {

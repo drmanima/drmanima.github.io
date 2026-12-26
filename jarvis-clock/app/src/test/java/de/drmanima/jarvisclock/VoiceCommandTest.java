@@ -101,6 +101,69 @@ public class VoiceCommandTest {
     }
 
     @Test
+    public void handsQuestionsToAnAi() {
+        assertAsks(Ai.CLAUDE, "Wie wird das Wetter in Hamburg?", "Frag Claude, wie wird das Wetter in Hamburg?");
+        assertAsks(Ai.CLAUDE, "Nach einem Rezept für Linsensuppe", "frag mal Claude nach einem Rezept für Linsensuppe");
+        assertAsks(Ai.CLAUDE, "Ob es heute regnet", "Kannst du bitte Claude fragen, ob es heute regnet");
+        assertAsks(Ai.CLAUDE, "Was ist ein Quasar", "Jarvis, frage bitte Claude mal, was ist ein Quasar");
+        assertAsks(Ai.CHATGPT, "Was ist 3,5 mal 12?", "Frag ChatGPT: Was ist 3,5 mal 12?");
+        assertAsks(Ai.CHATGPT, "Wie alt wird ein Elefant", "Frage an Chat GPT wie alt wird ein Elefant");
+    }
+
+    @Test
+    public void understandsTheNamesOfTheAisHoweverTheyAreWritten() {
+        for (String name : new String[]{"Claude", "claude", "Klaut", "Klaud", "Cloud", "Klod", "Clode", "Klaus"}) {
+            assertAsks(Ai.CLAUDE, "Wer bist du", "Frag " + name + " wer bist du");
+            assertNews(Ai.CLAUDE, "Was sagt " + name);
+        }
+        for (String name : new String[]{"ChatGPT", "Chat GPT", "chat gpt", "Chat G P T", "Chat GBT",
+                "Jet GPT", "Tschätt GPT", "GPT"}) {
+            assertAsks(Ai.CHATGPT, "Wer bist du", "Frag " + name + " wer bist du");
+            assertNews(Ai.CHATGPT, "Was sagt " + name);
+        }
+    }
+
+    @Test
+    public void aQuestionForAnAiIsNoCommandForTheClock() {
+        assertAsks(Ai.CLAUDE, "Wie spät ist es in Tokio", "Frag Claude wie spät ist es in Tokio");
+        assertAsks(Ai.CLAUDE, "Wie ich einen Timer programmiere", "Frag Claude, wie ich einen Timer programmiere");
+        assertAsks(Ai.CHATGPT, "Wie öffne ich eine Kokosnuss", "Frag ChatGPT wie öffne ich eine Kokosnuss");
+        assertAsks(Ai.CHATGPT, "Was Claude dazu sagt", "Frag ChatGPT, was Claude dazu sagt");
+    }
+
+    @Test
+    public void anAiCanBeAskedWithoutAQuestion() {
+        assertAsks(Ai.CLAUDE, "", "Frag Claude");
+        assertAsks(Ai.CHATGPT, "", "Jarvis, frag mal ChatGPT.");
+    }
+
+    @Test
+    public void readsWhatTheAisHaveToSay() {
+        for (String s : new String[]{"Was sagen meine KIs?", "Was sagen meine KI's", "was sagen meine K.I.s",
+                "Was sagen meine Kies", "Gibt es Neues von meinen KIs", "Was sagt die KI",
+                "Lies die Nachrichten von meinen KIs vor", "Jarvis, was sagen meine KIs"}) {
+            assertNews(null, s);
+        }
+        assertNews(Ai.CLAUDE, "Hat Claude geantwortet?");
+        assertNews(Ai.CLAUDE, "Ist Claude fertig");
+        assertNews(Ai.CHATGPT, "Gibt's was Neues von ChatGPT");
+    }
+
+    @Test
+    public void anAiCanStillBeOpenedLikeAnyApp() {
+        assertOpens("claude", "Öffne Claude");
+        assertOpens("chatgpt", "Starte ChatGPT");
+    }
+
+    @Test
+    public void doesNotMistakeOtherSentencesForAnAi() {
+        assertType(VoiceCommand.Type.TIMER, "Timer 5 Minuten für die Kiwis");
+        assertNull(parse("Was sagt der Wetterbericht"));
+        assertNull(parse("Gibt es Neues"));
+        assertNull(parse("Frag meine Mutter"));
+    }
+
+    @Test
     public void admitsWhatItDoesNotUnderstand() {
         assertNull(parse("Wie wird das Wetter"));
         assertNull(parse("Stell den Wecker auf 7 Uhr"));
@@ -125,6 +188,17 @@ public class VoiceCommandTest {
     private static void assertOpens(String app, String said) {
         assertType(VoiceCommand.Type.OPEN, said);
         assertEquals(said, Collections.singletonList(app), parse(said).apps);
+    }
+
+    private static void assertAsks(Ai ai, String question, String said) {
+        assertType(VoiceCommand.Type.ASK_AI, said);
+        assertEquals(said, ai, parse(said).ai);
+        assertEquals(said, question, parse(said).question);
+    }
+
+    private static void assertNews(Ai ai, String said) {
+        assertType(VoiceCommand.Type.AI_NEWS, said);
+        assertEquals(said, ai, parse(said).ai);
     }
 
     private static void assertTimer(long duration, String said) {

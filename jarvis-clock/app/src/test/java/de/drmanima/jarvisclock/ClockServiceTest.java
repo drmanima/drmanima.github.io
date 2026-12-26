@@ -11,6 +11,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.Manifest;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -47,6 +48,7 @@ import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAudioManager;
 import org.robolectric.shadows.ShadowCameraCharacteristics;
+import org.robolectric.shadows.ShadowNotificationListenerService;
 import org.robolectric.shadows.ShadowPackageManager;
 import org.robolectric.shadows.ShadowSpeechRecognizer;
 import org.robolectric.shadows.ShadowTextToSpeech;
@@ -666,6 +668,84 @@ public class ClockServiceTest {
     }
 
     @Test
+    public void handsAQuestionToTheAi() {
+        installApp(Ai.CLAUDE.packageName, "Claude");
+        acceptText(installApp(Ai.CHATGPT.packageName, "ChatGPT"));
+        listen();
+        hear("Frag ChatGPT, was ist ein Quasar?");
+        Intent question = nextActivity();
+        assertEquals(Intent.ACTION_SEND, question.getAction());
+        assertEquals(Ai.CHATGPT.packageName, question.getPackage());
+        assertEquals("text/plain", question.getType());
+        assertEquals("Was ist ein Quasar?", question.getStringExtra(Intent.EXTRA_TEXT));
+        assertTrue((question.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+        assertNull(clipboard().getPrimaryClip());
+    }
+
+    @Test
+    public void copiesTheQuestionIfTheAiDoesNotTakeText() {
+        ComponentName claude = installApp(Ai.CLAUDE.packageName, "Claude");
+        listen();
+        hear("Frag Claude, was ist ein Quasar?");
+        assertEquals(claude, nextActivity().getComponent());
+        assertEquals("Was ist ein Quasar?",
+                clipboard().getPrimaryClip().getItemAt(0).getText().toString());
+        assertEquals("Frage kopiert: lange ins Textfeld tippen und einfügen",
+                ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test
+    public void opensTheAiIfThereIsNoQuestion() {
+        ComponentName claude = installApp(Ai.CLAUDE.packageName, "Claude");
+        acceptText(claude);
+        listen();
+        hear("Frag Claude");
+        assertEquals(claude, nextActivity().getComponent());
+        assertNull(clipboard().getPrimaryClip());
+    }
+
+    @Test
+    public void saysIfTheAiIsNotInstalled() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        listen();
+        hear("Frag Claude, was ist ein Quasar?");
+        assertNull(nextActivity());
+        assertEquals("Ich finde die App von Claude nicht auf deinem Handy.", letSpeak());
+    }
+
+    @Test
+    public void readsWhatTheAisHaveToSay() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        listen();
+        hear("Was sagen meine KIs");
+        assertEquals("Ich darf deine Mitteilungen noch nicht lesen. Erlaube das in der App.", letSpeak());
+
+        AiNotificationsTest.allow(service.get());
+        listen();
+        hear("Was sagen meine KIs");
+        assertEquals("Ich komme gerade nicht an deine Mitteilungen. Versuch es gleich noch einmal.", letSpeak());
+        assertEquals(1, ShadowNotificationListenerService.getRebindRequestCount());
+
+        ServiceController<AiNotifications> notifications =
+                Robolectric.buildService(AiNotifications.class).create();
+        notifications.get().onListenerConnected();
+        try {
+            AiNotificationsTest.show(notifications.get(), Ai.CLAUDE, 1, "Abgleich", "Kein neuer Stand.");
+            AiNotificationsTest.show(notifications.get(), Ai.CHATGPT, 2, "Plan", "Fertig.");
+            listen();
+            hear("Was sagt Claude");
+            String text = letSpeak();
+            assertTrue(text, text.startsWith("Claude ") && text.endsWith(": Abgleich. Kein neuer Stand."));
+            listen();
+            hear("Was sagen meine KIs");
+            text = letSpeak();
+            assertTrue(text, text.contains("Abgleich") && text.contains("Plan. Fertig."));
+        } finally {
+            notifications.destroy();
+        }
+    }
+
+    @Test
     public void showsTheAnswerIfThePhoneIsMuted() {
         service.get().getSystemService(AudioManager.class)
                 .setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
@@ -853,6 +933,21 @@ public class ClockServiceTest {
         launcher.addCategory(Intent.CATEGORY_LAUNCHER);
         pm.addIntentFilterForActivity(component, launcher);
         return component;
+    }
+
+    private void acceptText(ComponentName app) {
+        IntentFilter share = new IntentFilter(Intent.ACTION_SEND);
+        share.addCategory(Intent.CATEGORY_DEFAULT);
+        try {
+            share.addDataType("text/plain");
+        } catch (IntentFilter.MalformedMimeTypeException e) {
+            throw new AssertionError(e);
+        }
+        shadowOf(service.get().getPackageManager()).addIntentFilterForActivity(app, share);
+    }
+
+    private ClipboardManager clipboard() {
+        return service.get().getSystemService(ClipboardManager.class);
     }
 
     private Intent nextActivity() {

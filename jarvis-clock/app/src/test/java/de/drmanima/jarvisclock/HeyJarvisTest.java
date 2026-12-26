@@ -217,7 +217,8 @@ public class HeyJarvisTest {
     public void keepsPrivateThingsPrivateWhileLocked() throws Exception {
         shadowOf(app().getSystemService(KeyguardManager.class)).setIsDeviceLocked(true);
         start();
-        for (String command : new String[]{"Was steht an", "öffne Maps"}) {
+        for (String command : new String[]{"Was steht an", "öffne Maps",
+                "Frag Claude wie spät es ist", "Was sagen meine KIs"}) {
             ShadowToast.reset();
             sayHeyJarvis();
             hear(command);

@@ -7,6 +7,9 @@ import java.util.List;
 final class Announcements {
 
     private static final int AGENDA_MAX = 4;
+    private static final int NEWS_MAX = 3;
+    /** In letters; the clock speaks about 15 per second. */
+    private static final int NEWS_LENGTH = 200;
 
     private Announcements() { }
 
@@ -63,6 +66,45 @@ final class Announcements {
         int more = events.size() - AGENDA_MAX;
         if (more > 0) s.append("Dazu ").append(more == 1 ? "ein weiterer." : more + " weitere.");
         return s.toString().trim();
+    }
+
+    /** @param only whose news these are, or null for all AIs */
+    static String aiNews(long now, Ai only, List<AiNotifications.Message> messages) {
+        if (messages.isEmpty()) {
+            return "Von " + (only == null ? "deinen KIs" : only.label) + " ist gerade keine Mitteilung da.";
+        }
+        StringBuilder s = new StringBuilder();
+        boolean cut = false;
+        for (AiNotifications.Message m : messages.subList(0, Math.min(messages.size(), NEWS_MAX))) {
+            String text = m.text;
+            if (text.length() > NEWS_LENGTH) {
+                int end = text.lastIndexOf(' ', NEWS_LENGTH);
+                text = text.substring(0, end > 0 ? end : NEWS_LENGTH) + " …";
+                cut = true;
+            } else if (Character.isLetterOrDigit(text.charAt(text.length() - 1))) {
+                text += ".";
+            }
+            s.append(m.ai.label).append(' ').append(ago(now, m.at)).append(": ").append(text).append(' ');
+        }
+        int more = messages.size() - NEWS_MAX;
+        if (more > 0) s.append("Dazu ").append(more == 1 ? "eine weitere. " : more + " weitere. ");
+        if (cut) s.append("Den Rest liest du in der App.");
+        return s.toString().trim();
+    }
+
+    private static String ago(long now, long at) {
+        long days = Math.round((midnight(now) - midnight(at)) / (24 * 60 * 60_000.0));
+        return days <= 0 ? "um " + clock(at) : days == 1 ? "gestern um " + clock(at)
+                : "vor " + days + " Tagen";
+    }
+
+    private static long midnight(long at) {
+        Calendar c = calendar(at);
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
     }
 
     static String timerDone(long total) {
