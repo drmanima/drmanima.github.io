@@ -1,7 +1,8 @@
 // node --test web/test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SONGS, TRACKS, TOTAL, STEPS, formBars, sectionAt, dropBar, scaleNotes, clonePatterns } from '../src/songs.js';
+import { readFileSync } from 'node:fs';
+import { SONGS, TRACKS, TOTAL, STEPS, cell, formBars, readTape, sectionAt, dropBar, scaleNotes, clonePatterns } from '../src/songs.js';
 import { Flight, plan, rate, AREA } from '../src/flight.js';
 import { seeded, songOfTheDay, throwTrack } from '../src/dice.js';
 import { toMidi, toWav } from '../src/engine.js';
@@ -99,4 +100,16 @@ test('today: only what is still to come', () => {
 test('chords and orders read well', () => {
   assert.deepEqual(SONGS.map(chordLine), ['Fm7, Db, Ab, C', 'Dm, Dm, Bb, A', 'Am, F, Dm, E', 'Cm, Cm, Ab, G', 'Gm, Eb, Bb, D', 'Am9, Fmaj9, Dm9, E7b9']);
   for (const s of SONGS) for (const [t, o] of orders(s)) { assert.ok(t && o.length > 40 && !/undefined|NaN/.test(o)); }
+});
+
+test('a recording brings its own length, sections and melody', () => {
+  for (const [id, raw] of Object.entries(JSON.parse(readFileSync(new URL('../../tools/test-song/songs.json', import.meta.url))))) {
+    const tape = readTape(raw), base = SONGS.find(s => s.id === id), s = { ...base, tape, bpm: tape.bpm, swing: 0, patterns: tape.patterns }, bars = formBars(s);
+    assert.equal(tape.patterns.kick.length, bars * STEPS);
+    assert.equal(sectionAt(s, bars), null); assert.ok(sectionAt(s, dropBar(s)).hit);
+    assert.equal(cell(tape.patterns, bars - 1, 3), (bars - 1) * STEPS + 3); assert.equal(cell(base.patterns, 5, 3), STEPS + 3);
+    const good = fly(s, (t, f) => f.path(t + 0.16));
+    assert.equal(good.notes.length, raw.lead.length); assert.equal(good.final, 100); assert.equal(good.crashes, 0);
+    assert.equal(formBars({ ...s, tape: null }), 36, 'the beat keeps its own form');
+  }
 });

@@ -6,3 +6,6 @@ local.properties
 *.jks
 *.p12
 *.keystore
+# Dr Manima's own recordings are packed into the app with tools/pack.py, never published here
+*.mp3
+!tools/test-song/*.mp3

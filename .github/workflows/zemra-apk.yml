@@ -37,13 +37,14 @@ jobs:
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$aapt2" dump permissions "$apk" | tee permissions.txt
           if grep -q 'android.permission.INTERNET' permissions.txt; then exit 1; fi
-      # The permanent key is not here. For the test on the emulator any key will do.
+      # The permanent key and Dr Manima's recordings are not here. For the emulator any key and a short test beat will do.
       - name: Sign for the test
         run: |
           tools=$(dirname "$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)")
           keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype pkcs12 -storepass testtest -alias test -keyalg RSA -keysize 2048 -dname CN=test
           "$tools/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk zemra-aligned.apk
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:testtest --out zemra-test.apk zemra-aligned.apk
+          python3 tools/pack.py zemra-aligned.apk tools/test-song zemra-packed.apk
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:testtest --out zemra-test.apk zemra-packed.apk
       - name: Start the app on an emulator
         continue-on-error: true
         timeout-minutes: 14

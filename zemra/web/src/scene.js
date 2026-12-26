@@ -168,7 +168,7 @@ export function createStage(canvas, songs) {
       for (let s = 0; s < PADS; s++) {
         const v = patterns[t][bar * PADS + s], o = (r * PADS + s) * 4;
         d[o] = v ? (typeof v === 'object' ? 0.95 : [0, 0.5, 0.8, 1, 1, 1][v]) : 0;
-        d[o + 2] = v ? (typeof v === 'object' ? (t === 'bass' ? (v.n - 20) / 21 : (v.n - 60) / 23) : 0.5) : 0;
+        d[o + 2] = v ? (typeof v === 'object' ? clamp(t === 'bass' ? (v.n - 20) / 21 : (v.n - 60) / 23, 0.04, 1) : 0.5) : 0;
         d[o + 3] = s === playStep ? 1 : d[o + 3] * 0.8;
       }
     });

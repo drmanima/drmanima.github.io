@@ -1,4 +1,4 @@
-import { SONGS, TRACKS, DRUMS, STEPS, TOTAL, clonePatterns, scaleNotes, sectionAt, dropBar } from './songs.js';
+import { SONGS, TRACKS, DRUMS, STEPS, TOTAL, cell, clonePatterns, readTape, scaleNotes, sectionAt, dropBar } from './songs.js';
 import { Engine, Player, loadSounds, renderSong, toWav, toMidi } from './engine.js';
 import { createStage } from './scene.js';
 import { Flight, rate } from './flight.js';
@@ -18,14 +18,32 @@ const remember = () => { try { localStorage.zemra = JSON.stringify(store); } cat
 
 const songs = [...SONGS, songOfTheDay(new Date())];
 for (const id of Object.keys(store.edits)) if (id.startsWith('tag-') && !songs.some(s => s.id === id)) delete store.edits[id];
-let index = Math.min(store.last, songs.length - 1), song, patterns;
+// Finished recordings that were packed into the app take the place of their beat
+const own = fetch('own/songs.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(list => { for (const s of songs) if (list[s.id]) s.tape = readTape(list[s.id]); });
+let index = Math.min(store.last, songs.length - 1), song, patterns, live = null;   // song and patterns: the beat, live: the recording
 
 function load(i) {
   index = i;
   const base = songs[i], edit = store.edits[base.id];
-  song = { ...base, bpm: edit?.bpm ?? base.bpm };
+  song = { ...base, tape: null, bpm: edit?.bpm ?? base.bpm };
+  live = base.tape ? { ...base, bpm: base.tape.bpm, swing: 0 } : null;
   patterns = clonePatterns(edit?.patterns ?? base.patterns);
   store.last = i;
+  if (live) fetchTape(live.tape).catch(() => {});
+}
+/** What is heard outside the beat editor. */
+const onAir = () => (live ? [live, live.tape.patterns] : [song, patterns]);
+const bestKey = s => (s.tape ? `${s.id}-original` : s.id);
+
+// A decoded recording takes about 80 MB, so only one is kept at a time.
+let held = null;
+function fetchTape(tape) {
+  if (held?.tape === tape) return held.done;
+  if (held) held.tape.buffer = null;
+  const mine = held = { tape };
+  mine.done = fetch(`own/${tape.file}`).then(r => { if (!r.ok) throw new Error(`${tape.file}: ${r.status}`); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { if (held === mine) tape.buffer = b; });
+  mine.done.catch(e => { console.warn(e); if (held === mine) held = null; });
+  return mine.done;
 }
 
 // ── Stage and sound ───────────────────────────────────────────────────────────────────────────
@@ -56,8 +74,21 @@ function setMode(m) {
   native.keepOn(m === 'fly' || m === 'build');
 }
 
-const play = (options = {}) => { ctx.resume(); native.focus(true); lastStep = null; player.start(song, patterns, options); clock = player.time(); };
-const stop = () => { player?.stop(); native.focus(false); lastStep = null; };
+let turn = 0, waiting = false;
+async function play(options = {}) {
+  const mine = ++turn, [s, p] = options.mode === 'loop' ? [song, patterns] : onAir();
+  ctx.resume(); native.focus(true); lastStep = null;
+  if (s.tape && !s.tape.buffer) {
+    player.stop(); waiting = true;
+    if (mode === 'home') hint(`${s.title} lädt noch.`);
+    try { await fetchTape(s.tape); } catch { if (mine === turn) { waiting = false; toast(`${s.title} konnte nicht geladen werden. Starte Zemra bitte neu.`); hint(''); if (flight) endFlight(); } return; }
+    if (mine !== turn) return;
+    if (mode === 'home') hint('');
+  }
+  waiting = false;
+  player.start(s, p, options); clock = player.time();
+}
+const stop = () => { turn++; waiting = false; player?.stop(); native.focus(false); lastStep = null; };
 
 /** The song position for the picture: follows the sound, but without its small jumps. */
 function heard(dt) {
@@ -68,7 +99,7 @@ function heard(dt) {
 }
 
 function onStep(bar, step, section) {
-  const i = (bar % 4) * STEPS + step;
+  const { song, patterns } = player, i = cell(patterns, bar, step);
   if (section.on.has('heart') && step % 8 === 0) st.beat = 0.85;
   TRACKS.forEach((t, r) => {
     const v = t === 'lead' && section.on.has('leadB') ? (song.leadBreak ?? patterns.lead)[i] : patterns[t][i];
@@ -109,17 +140,17 @@ function paint(instant) {
   stage.setSong(song, instant);
   fit($('title'), song.title);
   const own = store.edits[song.id] ? ', dein Beat' : '';
-  $('about').textContent = song.daily ? `Beat des Tages: ${song.genre}, ${song.bpm} BPM${own}` : song.gift ? `Dein sechster Song: ${song.genre}, ${song.bpm} BPM${own}` : `${song.genre}, ${song.bpm} BPM${own}`;
+  $('about').textContent = live ? `Dein Original: ${song.genre}, ${Math.round(live.bpm)} BPM` : song.daily ? `Beat des Tages: ${song.genre}, ${song.bpm} BPM${own}` : song.gift ? `Dein sechster Song: ${song.genre}, ${song.bpm} BPM${own}` : `${song.genre}, ${song.bpm} BPM${own}`;
   [...$('pages').children].forEach((b, i) => b.setAttribute('aria-selected', i === index));
 }
 function go(i) {
   i = (i + songs.length) % songs.length;
   if (i === index) return;
-  const on = player?.playing;
+  const on = player?.playing || waiting;
   load(i); remember(); paint();
   native.vibrate(12);
-  if (on) play({ fromBar: dropBar(song) });
   if (store.tips.heart) hint('');
+  if (on) play({ fromBar: dropBar(onAir()[0]) });
 }
 const hint = text => { $('hint').textContent = text; };
 function toggle() {
@@ -128,7 +159,7 @@ function toggle() {
   store.tips.heart = true; remember();
   hint(store.tips.swipe ? '' : 'Wisch zum nächsten Song.');
   native.vibrate(20);
-  play(mode === 'build' ? { mode: 'loop' } : { fromBar: dropBar(song) });
+  play(mode === 'build' ? { mode: 'loop' } : { fromBar: dropBar(onAir()[0]) });
 }
 songs.forEach((s, i) => {
   const b = el('button', { ariaLabel: s.title });
@@ -224,9 +255,11 @@ async function firstStart() {
   addEventListener('pointerdown', skip);                  // a new touch, not the finger that is still there
 }
 async function laterStart() {
-  load(index); paint(true);
+  const fresh = songs.findIndex(s => s.tape && !store.tips[bestKey(s)]);
+  load(fresh < 0 ? index : fresh); paint(true);
   setMode('home');
-  hint(`${greeting(new Date())}, Dr Manima. Tipp aufs Herz.`);
+  hint(`${greeting(new Date())}, Dr Manima. ${fresh < 0 ? 'Tipp aufs Herz.' : 'Das hier ist jetzt dein echter Song. Tipp aufs Herz.'}`);
+  if (fresh >= 0) { store.tips[bestKey(songs[fresh])] = true; remember(); }
   openWish(start.open);
 }
 
@@ -321,11 +354,11 @@ canvas.addEventListener('pointercancel', editEnd);
 $('goBuild').onclick = async () => {
   await loading;
   bar = 0; undo = []; st.focus = 0; setMode('build'); showBuild();
-  tell('Tipp auf den äußeren Ring. Zieh nach außen für lauter oder höher.', true);
+  tell(live ? 'Hier baust du deinen eigenen Beat. Das Original bleibt, wie es ist.' : 'Tipp auf den äußeren Ring. Zieh nach außen für lauter oder höher.', true);
   play({ mode: 'loop' });
 };
 document.querySelector('#build .back').onclick = () => closeBuild();
-function closeBuild() { setMode('home'); paint(); if (player.playing) play({ fromBar: dropBar(song) }); hint(''); }
+function closeBuild() { setMode('home'); paint(); hint(''); if (player.playing) play({ fromBar: dropBar(onAir()[0]) }); }
 const [slower, faster] = $('tempo').querySelectorAll('button');
 for (const [b, d] of [[slower, -1], [faster, 1]]) {
   let timer;
@@ -388,21 +421,22 @@ $('openSave').onclick = () => openSheet('Beat sichern', [
 $('goFly').onclick = $('again').onclick = () => startFlight();
 async function startFlight() {
   await loading;
-  flight = new Flight(song, patterns);
+  flight = new Flight(...onAir());
   const run = flight;
   run.base = st.travel + 2.2 * run.speed;
   setMode('fly');
   delete body.dataset.paused;
   $('score').textContent = ''; $('line').firstElementChild.style.transform = 'scaleX(0)';
-  combo('Zieh das Schiff. Triff die Kristalle, dann hörst du die Melodie.');
+  combo(live ? 'Zieh das Schiff. Triff die Kristalle, sonst wird dein Song dumpf.' : 'Zieh das Schiff. Triff die Kristalle, dann hörst du die Melodie.');
   engine.hit('impact', ctx.currentTime, 0.5, engine.master, { room: 0.5 }); native.vibrate(40);
   play({ again: false, gate: run.gate, delay: 2.2, onEnd: () => finish(run) });
 }
 const combo = text => { if ($('combo').textContent !== text) $('combo').textContent = text; };
 function flyFrame(dt) {
   if (body.dataset.paused || !player.playing) return;
-  const t = heard(dt), section = sectionAt(song, Math.max(0, Math.floor(t / flight.barSec)));
+  const t = heard(dt), section = sectionAt(player.song, Math.max(0, Math.floor(t / flight.barSec)));
   for (const { type, n } of flight.frame(dt, t, section)) {
+    if (live && type !== 'crash') engine.clear(type === 'hit');
     if (type === 'hit') { stage.ship.burst(n.x, n.y, 0, n.long); stage.ship.pluck(); native.vibrate(9); }
     if (type === 'crash') { stage.ship.hurt(); st.shake = 1.4; native.vibrate(90); engine.hit('drum_slap', ctx.currentTime, 0.7, engine.master, { rate: 0.6, room: 0.4 }); }
   }
@@ -412,8 +446,8 @@ function flyFrame(dt) {
 }
 function finish(run) {
   if (flight !== run) return;
-  const p = run.final, best = store.best[song.id] ?? -1, name = rate(p);
-  if (p > best) { store.best[song.id] = p; remember(); }
+  const p = run.final, best = store.best[bestKey(onAir()[0])] ?? -1, name = rate(p);
+  if (p > best) { store.best[bestKey(onAir()[0])] = p; remember(); }
   flight = null; native.focus(false);
   setMode('result'); fit($('rank'), name);
   $('points').textContent = `${p} % der Melodie getroffen.\nLängste Serie: ${run.best}.\n${best < 0 ? 'Das ist dein erster Wert für ' + song.title + '.' : p > best ? `Neuer Rekord, vorher ${best} %.` : `Dein Rekord bleibt bei ${best} %.`}`;
@@ -447,7 +481,7 @@ let toastTimer;
 function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3600); }
 
 const APPS = { jarvis: 'Jarvis Uhr', mff: 'Future Fight', fortnite: 'Fortnite', claude: 'Claude', chatgpt: 'ChatGPT', spotify: 'Spotify' };
-const records = () => SONGS.filter(s => store.best[s.id] !== undefined).map(s => [s.title, store.best[s.id]]);
+const records = () => SONGS.filter(s => store.best[bestKey(s)] !== undefined).map(s => [s.title, store.best[bestKey(s)]]);
 $('openToday').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'long' });
 $('openToday').onclick = () => {
   const now = new Date(), i = native.info(), list = lines(now, i, records());
@@ -510,7 +544,7 @@ function tick(now) {
   if (now - last < 9.5) return;                            // screens above 100 Hz: every second frame saves battery
   const dt = Math.min(0.1, Math.max(0.001, (now - last) / 1000));
   last = now;
-  let shown = 0, playStep = -1, energy = 0.35;
+  let shown = mode !== 'build' && live ? dropBar(live) : 0, playStep = -1, energy = 0.35;
   if (flight) flyFrame(dt);
   if (player?.playing && body.dataset.paused === undefined) {
     const t = flight ? clock : heard(dt), n = Math.floor(t / player.barSec * STEPS);
@@ -518,10 +552,10 @@ function tick(now) {
     while (lastStep < n) {
       lastStep++;
       if (lastStep < 0) continue;
-      const b = Math.floor(lastStep / STEPS), section = player.mode === 'loop' ? { on: new Set(TRACKS), energy: 1 } : sectionAt(song, b);
+      const b = Math.floor(lastStep / STEPS), section = player.mode === 'loop' ? { on: new Set(TRACKS), energy: 1 } : sectionAt(player.song, b);
       if (section) onStep(b, lastStep % STEPS, section);
     }
-    if (player.playing && n >= 0) { shown = Math.floor(n / STEPS) % 4; playStep = n % STEPS; energy = player.mode === 'loop' ? 0.7 : sectionAt(song, Math.floor(n / STEPS))?.energy ?? 0.3; }
+    if (player.playing && n >= 0) { shown = cell(player.patterns, Math.floor(n / STEPS), 0) / STEPS; playStep = n % STEPS; energy = player.mode === 'loop' ? 0.7 : sectionAt(player.song, Math.floor(n / STEPS))?.energy ?? 0.3; }
   } else if (!flight) {                                    // at rest the heart keeps beating
     idle -= dt;
     if (idle < 0) {
@@ -530,7 +564,7 @@ function tick(now) {
       if (mode === 'dark' && ready) native.vibrate(28, 130, 16);
     }
   }
-  if (mode === 'build') { barChips.forEach((b, i) => b.classList.toggle('now', player?.playing && i === shown)); stage.pads(patterns, bar, TRACKS, shown === bar ? playStep : -1); } else if (st.mode !== 'dark') stage.pads(patterns, shown, TRACKS, playStep);
+  if (mode === 'build') { barChips.forEach((b, i) => b.classList.toggle('now', player?.playing && i === shown)); stage.pads(patterns, bar, TRACKS, shown === bar ? playStep : -1); } else if (st.mode !== 'dark') stage.pads(onAir()[1], shown, TRACKS, playStep);
   const dive = mode === 'fly' ? 1 : 0;
   st.dive += (dive - st.dive) * (1 - Math.exp(-(dive ? 4.2 : 12) * dt));
   st.yaw += ((st.yawTo ?? 0) - st.yaw) * (1 - Math.exp(-10 * dt));
@@ -542,5 +576,5 @@ function tick(now) {
 requestAnimationFrame(tick);
 addEventListener('resize', () => { if (mode === 'home') fit($('title'), song.title); });
 
-if (query.has('test')) window.zemra = { store, st, stage, songs, go, play, stop, ctx, native, get song() { return song; }, get patterns() { return patterns; }, get player() { return player; }, get flight() { return flight; }, get ready() { return ready; }, get mode() { return mode; }, renderSong, toWav, toMidi, get sounds() { return sounds; } };
-document.fonts.load('800 78px Anybody', 'Zemraë').catch(() => {}).then(() => (store.seen && !query.has('first') ? laterStart() : firstStart()));
+if (query.has('test')) window.zemra = { store, st, stage, songs, go, play, stop, ctx, native, get song() { return song; }, get live() { return live; }, get engine() { return engine; }, get patterns() { return patterns; }, get player() { return player; }, get flight() { return flight; }, get ready() { return ready; }, get mode() { return mode; }, renderSong, toWav, toMidi, get sounds() { return sounds; } };
+document.fonts.load('800 78px Anybody', 'Zemraë').catch(() => {}).then(() => own).then(() => (store.seen && !query.has('first') ? laterStart() : firstStart()));

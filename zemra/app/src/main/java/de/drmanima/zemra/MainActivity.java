@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     static final String TAG = "Zemra";
     private static final String HOST = "zemra.localhost";
     private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css",
-            "json", "application/json", "flac", "audio/flac", "woff2", "font/woff2", "txt", "text/plain");
+            "json", "application/json", "flac", "audio/flac", "mp3", "audio/mpeg", "woff2", "font/woff2", "txt", "text/plain");
 
     private WebView web;
     private Bridge bridge;

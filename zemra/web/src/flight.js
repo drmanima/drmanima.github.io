@@ -1,5 +1,5 @@
 // A song as a flight: where the string runs, where its crystals hang, and what counts as a hit.
-import { FORMS, STEPS, formBars, stepSeconds, stepTime } from './songs.js';
+import { STEPS, cell, formBars, formOf, stepSeconds, stepTime } from './songs.js';
 
 export const RATINGS = [[100, 'Monopol'], [90, 'U Bo Nami'], [75, 'Flakë'], [50, 'Gazi n’Fundo'], [0, 'Keq Fare']];
 export const rate = percent => RATINGS.find(([min]) => percent >= min)[1];
@@ -10,11 +10,11 @@ const REACH = { x: 0.72, y: 0.78 };
 
 export function plan(song, patterns) {
   const barSec = stepSeconds(song.bpm) * STEPS, bars = formBars(song), total = bars * STEPS, pitch = Array(total).fill(null), notes = [], pillars = [];
-  for (const s of FORMS[song.form]) {
+  for (const s of formOf(song)) {
     const solo = s.on.has('leadB'), tune = solo ? song.leadBreak ?? patterns.lead : patterns.lead;
     if (!solo && !s.on.has('lead')) continue;
     for (let bar = s.start; bar < s.start + s.bars; bar++) for (let step = 0; step < STEPS; step++) {
-      const n = tune[(bar % 4) * STEPS + step];
+      const n = tune[cell(patterns, bar, step)];
       if (!n) continue;
       pitch[bar * STEPS + step] = n.n;
       notes.push({ t: bar * barSec + stepTime(step, song.bpm, song.swing), bar, step, at: bar * STEPS + step, long: n.l >= 5, state: 0, heard: false });
@@ -36,7 +36,7 @@ export function plan(song, patterns) {
   };
   const path = t => { const f = clamp(t / barSec * STEPS, 0, total - 1); return { x: spline(xs, f), y: spline(ys, f) }; };
   for (const n of notes) Object.assign(n, path(n.t));
-  for (const s of FORMS[song.form]) if (s.energy === 1) for (let bar = s.start + 1; bar < s.start + s.bars; bar++) {
+  for (const s of formOf(song)) if (s.energy === 1) for (let bar = s.start + 1; bar < s.start + s.bars; bar++) {
     const t = (bar + 0.5) * barSec, p = path(t), side = bar % 2 ? 1 : -1;
     pillars.push({ t, x: p.x + side * 1.6, lean: side * 0.05, hit: false });
     if (bar % 4 === 3) pillars.push({ t, x: p.x - side * 1.6, lean: -side * 0.05, hit: false });

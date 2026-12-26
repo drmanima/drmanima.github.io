@@ -175,9 +175,26 @@ for (const f of Object.values(FORMS)) {
   for (const s of f) { s.on = new Set(s.on.split(' ')); s.start = bar; bar += s.bars; }
 }
 SONGS.forEach((s, i) => { s.world = i; });
-export const dropBar = song => FORMS[song.form].find(s => s.hit).start;
-export const formBars = song => FORMS[song.form].reduce((n, s) => n + s.bars, 0);
-export const sectionAt = (song, bar) => FORMS[song.form].find(s => bar < s.start + s.bars) ?? null;
+export const formOf = song => song.tape?.form ?? FORMS[song.form];
+export const dropBar = song => { const f = formOf(song); return (f.find(s => s.hit && s.energy === 1) ?? f.find(s => s.hit) ?? f[0]).start; };
+export const formBars = song => formOf(song).reduce((n, s) => n + s.bars, 0);
+export const sectionAt = (song, bar) => formOf(song).find(s => bar < s.start + s.bars) ?? null;
+
+/**
+ * A finished recording that takes the place of a song's beat. Its file and its chart (own/songs.json) are
+ * not part of the public source: tools/pack.py puts them into the app.
+ * Drums are one digit per step, melodic tracks a list of [step, midi, length], all over the whole song.
+ */
+export function readTape(raw) {
+  let start = 0;
+  const form = raw.form.map(s => { const o = { open: [1, 1], ...s, on: new Set(TRACKS), start }; start += s.bars; return o; });
+  const patterns = {};
+  for (const t of DRUMS) patterns[t] = Array.from({ length: start * STEPS }, (_, i) => +(raw[t]?.[i] ?? 0));
+  for (const t of ['bass', 'lead']) { patterns[t] = Array(start * STEPS).fill(0); for (const [i, n, l] of raw[t] ?? []) patterns[t][i] = { n, l }; }
+  return { file: raw.file, bpm: raw.bpm, zero: raw.zero, gain: raw.gain ?? 1, form, patterns };
+}
+/** Where a step sits in patterns of any length: four bars go round, a recording has its own for every bar. */
+export const cell = (patterns, bar, step) => (bar % (patterns.kick.length / STEPS)) * STEPS + step;
 
 export const stepSeconds = bpm => 60 / bpm / 4;
 // When a step sounds, counted from the start of its bar's first step. Swing delays every second step.

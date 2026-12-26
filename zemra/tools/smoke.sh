@@ -26,6 +26,7 @@ sleep 14; shot greeting2
 sleep 14; shot home
 $adb shell input swipe 420 700 90 700 200; sleep 4; shot day
 $adb shell input swipe 420 700 90 700 200; sleep 4; shot monopol
+tap 270 505; sleep 4; shot original
 tap 400 1095; sleep 4; shot build
 tap 270 325; sleep 1; tap 463 943; sleep 1; tap 390 340; sleep 2; shot edited
 tap 440 1102; sleep 2; shot save

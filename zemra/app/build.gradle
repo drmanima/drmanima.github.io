@@ -10,8 +10,8 @@ android {
         applicationId 'de.drmanima.zemra'
         minSdk 29
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
 
     compileOptions {
@@ -19,7 +19,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    // FLAC and WOFF2 are already compressed
-    androidResources.noCompress 'flac', 'woff2'
+    // FLAC, MP3 and WOFF2 are already compressed
+    androidResources.noCompress 'flac', 'mp3', 'woff2'
     // The release build is not signed here. The permanent key stays with its owner.
 }

@@ -64,6 +64,11 @@ export class Engine {
     this.pans = Object.fromEntries(Object.entries(PAN).map(([k, v]) => { const p = ctx.createStereoPanner(); p.pan.value = v; p.connect(k === 'lead' ? this.music : this.drums); return [k, p]; }));
     this.meter = ctx.createAnalyser?.();
     if (this.meter) { this.meter.fftSize = 1024; this.meter.smoothingTimeConstant = 0.6; clip.connect(this.meter); }
+    // A finished recording is already mixed: it goes straight out. Its filter closes when the pilot misses.
+    this.veil = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: ctx.sampleRate / 2, Q: 0.4 });
+    this.tapeOut = g(1, this.out);
+    this.veil.connect(this.tapeOut);
+    if (this.meter) this.tapeOut.connect(this.meter);
   }
 
   setTempo(song) {
@@ -166,6 +171,25 @@ export class Engine {
     if (song.padToo && step === 0 && on.has('chords')) song.chords[bar % 4].forEach(m => this.note('pad', m, t, sec * STEPS, LEVEL.chords * (on.has('kick') ? 0.34 : 0.8), this.music, { room: 0.35, release: 0.3 }));
   }
 
+  /** Plays a recording so that "from" (seconds in the file) sounds at time t. */
+  tape({ buffer, gain }, t, from) {
+    const src = this.ctx.createBufferSource(), amp = this.ctx.createGain();
+    src.buffer = buffer;
+    src.connect(amp); amp.connect(this.veil);
+    amp.gain.setValueAtTime(from > 0 ? 0 : gain, t);
+    if (from > 0) amp.gain.linearRampToValueAtTime(gain, t + 0.012);
+    src.start(t, from);
+    this.active.add(src);
+    src.onended = () => { this.active.delete(src); amp.disconnect(); };
+  }
+
+  /** On course the recording is clear, off course it sounds as if through a wall. */
+  clear(yes) {
+    const t = this.ctx.currentTime;
+    this.veil.frequency.setTargetAtTime(yes ? this.ctx.sampleRate / 2 : 380, t, yes ? 0.012 : 0.05);
+    this.tapeOut.gain.setTargetAtTime(yes ? 1 : 0.8, t, 0.03);
+  }
+
   silence(fade = 0.05) {
     const t = this.ctx.currentTime, g = this.out.gain, old = [...this.active];
     g.cancelScheduledValues(t);
@@ -178,9 +202,11 @@ export class Engine {
 
   /** Clears what an earlier song left on the shared controls. */
   fresh(t) {
-    for (const p of [this.duck.gain, this.tone.frequency, this.out.gain]) p.cancelScheduledValues(t);
+    for (const p of [this.duck.gain, this.tone.frequency, this.out.gain, this.veil.frequency, this.tapeOut.gain]) p.cancelScheduledValues(t);
     this.duck.gain.setValueAtTime(1, t);
     this.tone.frequency.setValueAtTime(18000, t);
+    this.veil.frequency.setValueAtTime(this.ctx.sampleRate / 2, t);
+    this.tapeOut.gain.setValueAtTime(1, t);
     this.out.gain.setValueAtTime(1, t);
   }
 }
@@ -203,9 +229,17 @@ export class Player {
     this.e.fresh(t - 0.005);
     this.e.setTempo(song);
     this.zero = t - fromBar * this.barSec;                 // when bar 0 was or would have been
+    this.tape = mode === 'form' ? song.tape : null;
+    if (this.tape) this.roll(fromBar);
     clearInterval(this.timer);
     this.timer = setInterval(() => this.pump(), 30);
     this.pump();
+  }
+
+  /** Starts the recording. From the first bar on, what comes before the first beat is heard as well. */
+  roll(bar) {
+    const { zero } = this.tape, t = this.zero + bar * this.barSec, early = bar ? 0 : Math.min(zero, Math.max(0, t - this.e.ctx.currentTime));
+    this.e.tape(this.tape, t - early, zero + bar * this.barSec - early);
   }
 
   pump() {
@@ -215,9 +249,11 @@ export class Player {
         const end = this.zero + this.bars * this.barSec;
         if (!this.again) { if (now > end + 0.3) { this.stop(); this.onEnd?.(); } return; }
         this.zero = end; this.bar = 0; this.step = 0;
+        if (this.tape) this.roll(0);
       }
       const t = this.zero + this.bar * this.barSec + stepTime(this.step, this.song.bpm, this.song.swing);
       if (t > now + 0.2) return;
+      if (this.tape) { this.gate?.(this.bar, this.step); if (++this.step === STEPS) { this.step = 0; this.bar++; } continue; }
       const section = this.mode === 'loop' ? LOOP : sectionAt(this.song, this.bar);
       if (t > now - 0.02) this.e.step({ song: this.song, patterns: this.patterns, section, bar: this.bar, step: this.step, t: Math.max(t, now), gate: this.gate });
       if (++this.step === STEPS) { this.step = 0; this.bar++; }
