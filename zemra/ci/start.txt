@@ -1,0 +1,8 @@
+Starting: Intent { cmp=de.drmanima.zemra/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: de.drmanima.zemra/.MainActivity
+TotalTime: 2154
+WaitTime: 2156
+Complete
+    versionName=124.0.6367.219
