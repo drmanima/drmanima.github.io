@@ -1,0 +1,20 @@
+Applications Graphics Acceleration Info:
+Uptime: 196296 Realtime: 196296
+
+** Graphics info for pid 1927 [de.drmanima.zemra] **
+
+Stats since: 43982227037ns
+Total frames rendered: 1072
+Janky frames: 1004 (93.66%)
+Janky frames (legacy): 1072 (100.00%)
+50th percentile: 200ms
+90th percentile: 400ms
+95th percentile: 500ms
+99th percentile: 800ms
+Number Missed Vsync: 782
+Number High input latency: 127
+Number Slow UI thread: 785
+Number Slow bitmap uploads: 67
+Number Slow issue draw commands: 1004
+Number Frame deadline missed: 1004
+Number Frame deadline missed (legacy): 1013
