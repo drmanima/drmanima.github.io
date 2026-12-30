@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Reminders.plan(this);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -101,6 +102,10 @@ public class MainActivity extends Activity {
         nicknames.setText("Spitznamen für Apps");
         nicknames.setOnClickListener(v -> withApps(this::showNicknames));
 
+        Button reminders = new Button(this);
+        reminders.setText("Erinnerungen ansehen");
+        reminders.setOnClickListener(v -> showReminders());
+
         Switch speakTimer = speechSwitch("Timer-Ende ansagen", ClockService.PREF_SPEAK_TIMER, true);
         Switch speakEvents = speechSwitch("Termine 10 Minuten vorher ansagen",
                 ClockService.PREF_SPEAK_EVENTS, false);
@@ -111,7 +116,7 @@ public class MainActivity extends Activity {
 
         TextView help = new TextView(this);
         help.setText("Ziehen = verschieben\nTippen = ein-/ausklappen\nDoppeltippen = Größe ändern\nLange drücken = Schnellmenü\nTippen während einer Ansage = Ruhe\nBenachrichtigung antippen = beenden"
-                + "\n\nNach SPRECHEN im Schnellmenü oder nach „Hey Jarvis“ und dem Ton zum Beispiel:\n„Öffne Maps“\n„Ruf Anna an“ oder „Ruf Anna auf dem Handy an“\n„Pause“, „Weiter“ oder „Nächstes Lied“\n„Spiel … auf Spotify“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“\n„Frag Claude, …“ oder „Frag ChatGPT, …“\n„Was sagen meine KIs?“\n„Tippe auf Senden“\n„Zeig Nummern“, dann „7“, „Runter“, „Zurück“ und „Fertig“");
+                + "\n\nNach SPRECHEN im Schnellmenü oder nach „Hey Jarvis“ und dem Ton zum Beispiel:\n„Öffne Maps“\n„Ruf Anna an“ oder „Ruf Anna auf dem Handy an“\n„Pause“, „Weiter“ oder „Nächstes Lied“\n„Spiel … auf Spotify“\n„Timer 10 Minuten“ oder „Timer stopp“\n„Licht an“ oder „Licht aus“\n„Lauter“ oder „Leiser“\n„Wie spät ist es?“\n„Was steht an?“\n„Erinnere mich um 15:30 Uhr an den Einkauf“\n„Welche Erinnerungen habe ich?“\n„Weck mich um 7“\n„Frag Claude, …“ oder „Frag ChatGPT, …“\n„Was sagen meine KIs?“\n„Tippe auf Senden“\n„Zeig Nummern“, dann „7“, „Runter“, „Zurück“ und „Fertig“");
         help.setTextColor(Color.GRAY);
         help.setGravity(Gravity.CENTER);
         help.setPadding(0, pad, 0, 0);
@@ -124,6 +129,7 @@ public class MainActivity extends Activity {
         root.addView(calls);
         root.addView(aiNews);
         root.addView(screenControl);
+        root.addView(reminders);
         root.addView(apps);
         root.addView(nicknames);
         root.addView(speakTimer);
@@ -299,6 +305,30 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Speichern",
                         (dialog, which) -> FavoriteApps.pick(this, chosen(all, checked)))
                 .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void showReminders() {
+        List<Reminders.Reminder> all = Reminders.all(this);
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Erinnerungen");
+        if (all.isEmpty()) {
+            dialog.setMessage("Noch keine. Sag zum Beispiel: „Erinnere mich um 15 Uhr an den Einkauf.“")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+        String[] lines = new String[all.size()];
+        for (int i = 0; i < lines.length; i++) {
+            lines[i] = Announcements.line(System.currentTimeMillis(), all.get(i));
+        }
+        boolean[] checked = new boolean[lines.length];
+        dialog.setMultiChoiceItems(lines, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Markierte löschen", (d, which) -> {
+                    for (int i = 0; i < checked.length; i++) {
+                        if (checked[i]) Reminders.remove(this, all.get(i));
+                    }
+                })
+                .setNegativeButton("Schließen", null)
                 .show();
     }
 

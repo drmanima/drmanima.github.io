@@ -240,6 +240,52 @@ public class VoiceCommandTest {
     }
 
     @Test
+    public void remindsAndWakes() {
+        for (String s : new String[]{"Erinnere mich um 15:30 Uhr an Rossmann", "Erinner mich morgen an den Müll",
+                "Stell mir heute eine Erinnerung auf 15:30 Uhr ein, dass ich in Rossmann gehe, noch einkaufe",
+                "Kannst du mich um 5 an den Müll erinnern", "Mach eine Erinnerung für morgen um 9",
+                "Erinnerung um 9 Uhr Müll", "Sag mir um 15 Uhr Bescheid, dass ich los muss",
+                "Kannst du mir eine Erinnerung für 9 Uhr einstellen",
+                "Erinnere mich um 5 daran, den Knopf zu drücken", "Erinnere mich um 8 Anna anzurufen",
+                "Erinnere mich um 8 das Licht aus zu machen", "Erinnere mich in 10 Minuten an den Timer"}) {
+            assertType(VoiceCommand.Type.REMIND, s);
+        }
+        assertEquals("keeps what was said", Arrays.asList("Erinnere mich an Anna", "Erinnere mich an Hannah"),
+                VoiceCommand.parse(Arrays.asList("Erinnere mich an Anna", "Erinnere mich an Hannah")).names);
+        for (String s : new String[]{"Welche Erinnerungen habe ich", "Zeig meine Erinnerungen",
+                "Meine Erinnerungen", "Woran sollst du mich erinnern"}) {
+            assertType(VoiceCommand.Type.REMINDERS, s);
+        }
+        for (String s : new String[]{"Lösch die Erinnerung", "Lösche alle Erinnerungen",
+                "Erinnerung an Rossmann löschen", "Vergiss die letzte Erinnerung"}) {
+            assertType(VoiceCommand.Type.FORGET, s);
+        }
+        for (String s : new String[]{"Weck mich um 7", "Wecke mich bitte morgen um halb 8",
+                "Kannst du mich um 7 wecken", "Stell den Wecker auf 7 Uhr", "Stell mir einen Wecker für 7 Uhr",
+                "Wecker 6:30", "Mach den Wecker auf 7"}) {
+            assertType(VoiceCommand.Type.ALARM, s);
+        }
+        for (String s : new String[]{"Zeig meine Wecker", "Lösch den Wecker", "Mach den Wecker aus",
+                "Wecker ausschalten"}) {
+            assertType(VoiceCommand.Type.ALARMS, s);
+        }
+        for (String s : new String[]{"Wann klingelt der Wecker", "Ist ein Wecker gestellt",
+                "Wann klingelt mein Wecker"}) {
+            assertType(VoiceCommand.Type.ALARM_TIME, s);
+        }
+    }
+
+    @Test
+    public void remindersDoNotGetInTheWayOfOtherCommands() {
+        assertOpens("wecker", "Öffne den Wecker");
+        assertOpens("wecker", "Mach den Wecker auf");
+        assertTaps("erinnerung", "Tippe auf Erinnerung");
+        assertType(VoiceCommand.Type.TIMER, "Stell einen Timer auf 10 Minuten");
+        assertType(VoiceCommand.Type.AGENDA, "Was steht heute an");
+        assertAsks(Ai.CLAUDE, "Woran du mich erinnern kannst", "Frag Claude, woran du mich erinnern kannst");
+    }
+
+    @Test
     public void handsQuestionsToAnAi() {
         assertAsks(Ai.CLAUDE, "Wie wird das Wetter in Hamburg?", "Frag Claude, wie wird das Wetter in Hamburg?");
         assertAsks(Ai.CLAUDE, "Nach einem Rezept für Linsensuppe", "frag mal Claude nach einem Rezept für Linsensuppe");
@@ -305,7 +351,7 @@ public class VoiceCommandTest {
     @Test
     public void admitsWhatItDoesNotUnderstand() {
         assertNull(parse("Wie wird das Wetter"));
-        assertNull(parse("Stell den Wecker auf 7 Uhr"));
+        assertNull(parse("Stell die Heizung auf 20 Grad"));
         assertNull(parse(""));
         assertNull(VoiceCommand.parse(Collections.emptyList()));
     }

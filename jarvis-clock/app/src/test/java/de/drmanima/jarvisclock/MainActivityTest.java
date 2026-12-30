@@ -9,6 +9,8 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.Manifest;
+import android.app.AlarmManager;
+import android.app.Application;
 import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
@@ -209,6 +211,40 @@ public class MainActivityTest {
         assertNull(ScreenControl.get());
         assertNull("no dialog", ShadowAlertDialog.getLatestAlertDialog());
         assertNotNull(button(controller.get(), "Bildschirm per Sprache bedienen"));
+    }
+
+    @Test
+    public void plansRemindersAgainThatTheSystemHasForgotten() {
+        Application app = RuntimeEnvironment.getApplication();
+        Reminders.add(app, System.currentTimeMillis() + 3_600_000, "Pizza");
+        AlarmManager am = app.getSystemService(AlarmManager.class);
+        am.cancel(shadowOf(am).peekNextScheduledAlarm().operation);
+        assertNull(shadowOf(am).peekNextScheduledAlarm());
+        Robolectric.buildActivity(MainActivity.class).setup();
+        assertNotNull(shadowOf(am).peekNextScheduledAlarm());
+    }
+
+    @Test
+    public void showsAndDeletesReminders() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        View button = button(controller.get(), "Erinnerungen ansehen");
+        button.performClick();
+        assertTrue(shadowOf(ShadowAlertDialog.getLatestAlertDialog()).getMessage().toString()
+                .contains("Erinnere mich"));
+
+        long at = System.currentTimeMillis();
+        Reminders.add(controller.get(), at + 3_600_000, "Pizza");
+        Reminders.add(controller.get(), at + 7_200_000, "");
+        button.performClick();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        CharSequence[] items = shadowOf(dialog).getItems();
+        assertEquals(2, items.length);
+        assertTrue(items[0].toString(), items[0].toString().endsWith(": Pizza"));
+        shadowOf(dialog).clickOnItem(0);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, Reminders.all(controller.get()).size());
+        assertEquals("", Reminders.all(controller.get()).get(0).text);
     }
 
     private View button(MainActivity activity, String text) {

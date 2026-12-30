@@ -15,7 +15,8 @@ final class VoiceCommand {
 
     enum Type { OPEN, TIMER, TIMER_STOP, LIGHT_ON, LIGHT_OFF, LOUDER, QUIETER, TIME, AGENDA, ASK_AI, AI_NEWS,
         CALL, MUSIC_PLAY, MUSIC_PAUSE, MUSIC_NEXT, MUSIC_PREVIOUS, MUSIC_SEARCH,
-        TAP, SHOW_NUMBERS, TAP_NUMBER, HIDE_NUMBERS, SCROLL_DOWN, SCROLL_UP, BACK }
+        TAP, SHOW_NUMBERS, TAP_NUMBER, HIDE_NUMBERS, SCROLL_DOWN, SCROLL_UP, BACK,
+        REMIND, REMINDERS, FORGET, ALARM, ALARMS, ALARM_TIME }
 
     private static final long SECOND = 1000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
 
@@ -123,9 +124,49 @@ final class VoiceCommand {
     private static final Pattern TIME = Pattern.compile("\\bwie spät\\b|\\bwie ?viel uhr\\b|\\buhrzeit\\b");
     private static final Pattern AGENDA = Pattern.compile("\\bsteht\\b.*\\ban\\b|\\btermine?\\b");
 
+    private static final String ASK_TO = "^(?:(?:kannst|könntest|würdest|du|bitte|mal|doch|dann|jetzt|noch) )*";
+    private static final String ANYTHING = "(?:.* )?", END_OF_WORD = "(?: |$)";
+    private static final String ERASE = "(?:löschen|entfernen|streichen|stornieren|vergessen)";
+    private static final Pattern FORGET = Pattern.compile(
+            ASK_TO + "(?:lösche?|vergiss|vergesse?|entferne?|streiche?|storniere?) " + ANYTHING
+            + "erinnerung(?:en)?" + END_OF_WORD
+            + "|" + ASK_TO + "mache? " + ANYTHING + "erinnerung(?:en)? (?:weg|aus)$"
+            // Unlike "Erinnerung um 9 Uhr Fotos löschen"
+            + "|" + ASK_TO + "(?:(?:die|meine|alle|letzte|den|eine) )*erinnerung(?:en)?"
+            + "(?: (?:an|für|wegen) .+| (?:um|von) \\S+(?: uhr)?(?: \\d+)?)? " + ERASE + "$");
+    private static final Pattern REMIND = Pattern.compile(
+            ASK_TO + "erinner(?:e|n|st)? (?:(?:du|bitte|mal|doch) )*(?:mich|uns)" + END_OF_WORD
+            + "|" + ASK_TO + "(?:mich|uns) " + ANYTHING + "erinnern" + END_OF_WORD
+            + "|" + ASK_TO + "(?:ich brauche|(?:stell|mach|setz|erstell|leg|gib|trag|richt)(?:e|en)?) " + ANYTHING
+            + "erinnerung" + END_OF_WORD
+            + "|" + ASK_TO + "(?:(?:mir|uns|eine|neue|die) )*erinnerung" + END_OF_WORD
+            + "|" + ASK_TO + "(?:sag|gib)(?:e|en)? (?:(?:du|bitte|mal|doch) )*(?:mir|uns) " + ANYTHING + "bescheid"
+            + END_OF_WORD
+            + "|" + ASK_TO + "(?:mir|uns) " + ANYTHING + "bescheid (?:sagen|geben)" + END_OF_WORD);
+    private static final Pattern REMINDERS = Pattern.compile(
+            ASK_TO + "(?:(?:welche|zeige?|lies|lese|sage?|nenne?|was|wann|habe?|gibt|gibst|meine|wie ?viele"
+            + "|mir|die|alle) " + ANYTHING + ")?erinnerungen" + END_OF_WORD
+            + "|" + ASK_TO + "(?:welche|zeige?|lies|was|wann|habe?|gibt) " + ANYTHING + "erinnerung" + END_OF_WORD
+            + "|^(?:an was|woran|wann) " + ANYTHING + "erinner");
+    private static final Pattern ALARMS = Pattern.compile(
+            ASK_TO + "(?:zeige?|lösche?|entferne?|stoppe?|beende|deaktiviere?|welche|meine) " + ANYTHING
+            + "wecker" + END_OF_WORD
+            + "|" + ASK_TO + ANYTHING + "wecker " + ANYTHING + "(?:aus|ab|stopp|ausschalten|ausmachen|ausstellen"
+            + "|abstellen|abschalten|stoppen|deaktivieren|zeigen|anzeigen|" + ERASE + ")$");
+    private static final Pattern ALARM_TIME = Pattern.compile("^(?:wann|(?:um|auf) wie ?viel uhr|ist|habe?) "
+            + ANYTHING + "(?:wecker|weckst)" + END_OF_WORD);
+    private static final Pattern ALARM = Pattern.compile(
+            ASK_TO + "wecke? (?:(?:du|bitte|mal|doch) )*(?:mich|uns)" + END_OF_WORD
+            + "|" + ASK_TO + "(?:mich|uns) " + ANYTHING + "(?:auf)?wecken" + END_OF_WORD
+            // "Mach den Wecker auf" opens the app.
+            + "|" + ASK_TO + "(?:stell|mach|setz|aktivier|richt)(?:e|en)? " + ANYTHING + "wecker(?! auf$)"
+            + END_OF_WORD
+            + "|" + ASK_TO + "(?:(?:mir|den|einen|neuen|meinen) )*wecker" + END_OF_WORD);
+
     private static final Map<String, Double> NUMBERS = numbers();
 
-    private static final Set<Type> HAS_NAMES = EnumSet.of(Type.OPEN, Type.CALL, Type.TAP);
+    private static final Set<Type> HAS_NAMES = EnumSet.of(Type.OPEN, Type.CALL, Type.TAP,
+            Type.REMIND, Type.FORGET, Type.ALARM);
 
     final Type type;
     /** For {@link Type#TIMER}: how long, or 0 if the user did not say. */
@@ -133,7 +174,8 @@ final class VoiceCommand {
     /**
      * For {@link Type#OPEN}, {@link Type#CALL} and {@link Type#TAP}: every name the speech recognition considers
      * possible, likeliest first. For {@link Type#MUSIC_SEARCH}: what to play, maybe followed by
-     * "auf" and the app to use.
+     * "auf" and the app to use. For {@link Type#REMIND}, {@link Type#FORGET} and {@link Type#ALARM}: the
+     * whole sentences as they were said.
      */
     final List<String> names = new ArrayList<>();
 
@@ -214,7 +256,15 @@ final class VoiceCommand {
         if (question != null) return question;
 
         String said = clean(guess);
-        // The name of a button may sound like any other command, too.
+        // So may what the user wants to be reminded of, and the name of a button.
+        Type reminder = FORGET.matcher(said).find() ? Type.FORGET
+                : REMIND.matcher(said).find() ? Type.REMIND
+                : REMINDERS.matcher(said).find() ? Type.REMINDERS
+                : ALARMS.matcher(said).find() ? Type.ALARMS
+                : ALARM_TIME.matcher(said).find() ? Type.ALARM_TIME
+                : ALARM.matcher(said).find() ? Type.ALARM
+                : null;
+        if (reminder != null) return named(reminder, guess.trim());
         for (Pattern p : TAP) {
             Matcher m = p.matcher(said);
             if (m.find()) return named(Type.TAP, m.group(1));
@@ -316,7 +366,7 @@ final class VoiceCommand {
     }
 
     /** Adds up "eine Stunde und 30 Minuten". A number without a unit means the next smaller one. */
-    private static long duration(String said) {
+    static long duration(String said) {
         double total = 0;
         double amount = -1;
         long nextUnit = MINUTE;
@@ -348,7 +398,7 @@ final class VoiceCommand {
     }
 
     /** The value of a number in digits or words, or -1. */
-    private static double number(String word) {
+    static double number(String word) {
         if (word.matches("\\d{1,4}([.,]\\d{1,3})?")) return Double.parseDouble(word.replace(',', '.'));
         if (word.endsWith("einhalb")) {
             Double whole = NUMBERS.get(word.substring(0, word.length() - "einhalb".length()));
@@ -356,6 +406,16 @@ final class VoiceCommand {
         }
         Double number = NUMBERS.get(word);
         return number == null ? -1 : number;
+    }
+
+    /** A pattern for whole numbers in digits or words, but not for "ein", which is mostly an article. */
+    static String integers() {
+        List<String> words = new ArrayList<>();
+        for (Map.Entry<String, Double> n : NUMBERS.entrySet()) {
+            if (n.getValue() % 1 == 0 && !n.getKey().matches("ein(e[nr]?)?")) words.add(n.getKey());
+        }
+        words.sort((a, b) -> b.length() - a.length());
+        return "(?:\\d{1,3}|" + String.join("|", words).replace("ss", "(?:ss|ß)") + ")";
     }
 
     private static Map<String, Double> numbers() {

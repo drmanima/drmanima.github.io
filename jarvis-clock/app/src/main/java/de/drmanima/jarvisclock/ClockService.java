@@ -35,6 +35,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.AlarmClock;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
@@ -54,10 +55,17 @@ import android.view.WindowManager;
 import android.view.WindowMetrics;
 import android.widget.Toast;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -73,6 +81,9 @@ public class ClockService extends Service {
     static final String ACTION_LISTEN = "de.drmanima.jarvisclock.LISTEN";
     static final String ACTION_STOP_LISTENING = "de.drmanima.jarvisclock.STOP_LISTENING";
     static final String ACTION_REMIND = "de.drmanima.jarvisclock.REMIND";
+
+    static final String ACTION_SPEAK_REMINDER = "de.drmanima.jarvisclock.SPEAK_REMINDER";
+    static final String EXTRA_TEXT = "text";
 
     static final String PREFS = "clock";
     static final String PREF_SPEAK_TIMER = "speakTimer";
@@ -117,6 +128,13 @@ public class ClockService extends Service {
     private static final long SCREEN_HAS_REACTED = 1_000;
     /** How long before an appointment it is announced, and how late that may still happen. */
     static final long REMIND_BEFORE = 10 * MINUTE;
+    private static final long DAY = 24 * 60 * MINUTE;
+    /** How long the alarm app gets to set an alarm. */
+    private static final long ALARM_IS_SET = 3_000;
+    private static final Pattern ALL_REMINDERS = Pattern.compile(
+            "(?:^| )alle (?:meine )?erinnerungen", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LAST_REMINDER = Pattern.compile(
+            "(?:^| )(?:letzte|neueste|neuste) erinnerung", Pattern.CASE_INSENSITIVE);
     private static final long REMIND_GRACE = 2 * MINUTE;
 
     /** What anyone nearby could say, but only the owner of the phone should. */
@@ -124,7 +142,8 @@ public class ClockService extends Service {
             VoiceCommand.Type.OPEN, VoiceCommand.Type.AGENDA, VoiceCommand.Type.ASK_AI,
             VoiceCommand.Type.AI_NEWS, VoiceCommand.Type.CALL, VoiceCommand.Type.MUSIC_SEARCH,
             VoiceCommand.Type.TAP, VoiceCommand.Type.SHOW_NUMBERS, VoiceCommand.Type.TAP_NUMBER,
-            VoiceCommand.Type.SCROLL_DOWN, VoiceCommand.Type.SCROLL_UP, VoiceCommand.Type.BACK);
+            VoiceCommand.Type.SCROLL_DOWN, VoiceCommand.Type.SCROLL_UP, VoiceCommand.Type.BACK,
+            VoiceCommand.Type.REMINDERS, VoiceCommand.Type.FORGET, VoiceCommand.Type.ALARMS);
     /** The numbers come back after these, until the user is done. */
     private static final Set<VoiceCommand.Type> ON_SCREEN = EnumSet.of(
             VoiceCommand.Type.TAP, VoiceCommand.Type.TAP_NUMBER, VoiceCommand.Type.SCROLL_DOWN,
@@ -184,6 +203,7 @@ public class ClockService extends Service {
         super.onCreate();
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         running = true;
+        Reminders.plan(this);
     }
 
     @Override
@@ -204,6 +224,9 @@ public class ClockService extends Service {
         if (ACTION_SILENCE.equals(action)) silence();
         if (ACTION_LISTEN.equals(action)) listen(false);
         if (ACTION_STOP_LISTENING.equals(action)) stopListening();
+        if (ACTION_SPEAK_REMINDER.equals(action) && maySpeakUnasked()) {
+            speak(intent.getStringExtra(EXTRA_TEXT), AudioAttributes.USAGE_MEDIA, null);
+        }
         updateWakeWord();
         return START_STICKY;
     }
@@ -521,12 +544,14 @@ public class ClockService extends Service {
                 AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
     }
 
-    private void launch(Intent intent) {
+    private boolean launch(Intent intent) {
         try {
             startActivity(intent);
+            return true;
         } catch (ActivityNotFoundException | SecurityException e) {
             Log.w("JarvisClock", "Cannot open " + intent, e);
             toast("App lässt sich nicht öffnen");
+            return false;
         }
     }
 
@@ -848,6 +873,26 @@ public class ClockService extends Service {
                 say(isAllowed(Manifest.permission.READ_CALENDAR)
                         ? Announcements.agenda(System.currentTimeMillis(), status.events)
                         : "Ich darf deinen Kalender noch nicht lesen. Erlaube das in der App.");
+                break;
+            case REMIND:
+                remind(command.names);
+                break;
+            case REMINDERS:
+                say(Announcements.reminders(System.currentTimeMillis(), Reminders.all(this)));
+                break;
+            case FORGET:
+                forget(command.names);
+                break;
+            case ALARM:
+                setAlarm(command.names);
+                break;
+            case ALARMS:
+                launch(new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                break;
+            case ALARM_TIME:
+                AlarmManager.AlarmClockInfo next = getSystemService(AlarmManager.class).getNextAlarmClock();
+                say(next == null ? "Es ist kein Wecker gestellt." : "Der Wecker klingelt "
+                        + Announcements.when(System.currentTimeMillis(), next.getTriggerTime()) + ".");
                 break;
             case ASK_AI:
                 askAi(command.ai, command.question);
@@ -1239,6 +1284,156 @@ public class ClockService extends Service {
         timer.startCountdown(duration, uptime());
         onTimerChanged();
         say(Announcements.timerStarted(duration));
+    }
+
+    /** @param guesses whole sentences, of which only some may have a time */
+    private void remind(List<String> guesses) {
+        long now = System.currentTimeMillis();
+        boolean over = false;
+        for (String guess : guesses) {
+            TimeWords time = TimeWords.ofReminder(guess, localTime(now));
+            if (time.repeats) {
+                say("Regelmäßig erinnern kann ich noch nicht, nur an einem bestimmten Tag.");
+                return;
+            }
+            if (time.at == null) continue;
+            long at = time.millis(now);
+            if (at <= now) {
+                over = true;
+                continue;
+            }
+            String text = Reminders.textOf(time.rest);
+            Reminders.add(this, at, text);
+            say("Okay, ich erinnere dich " + Announcements.when(now, at)
+                    + (text.isEmpty() ? "." : ": " + text + ".")
+                    + (getSystemService(NotificationManager.class).areNotificationsEnabled() ? ""
+                            : " Erlaube der Uhr aber bitte noch Mitteilungen."));
+            return;
+        }
+        say(over ? "Das ist schon vorbei."
+                : "Sag bitte auch, wann. Zum Beispiel: Erinnere mich um 15 Uhr an den Einkauf.");
+    }
+
+    private static LocalDateTime localTime(long at) {
+        return Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDateTime();
+    }
+
+    /** @param guesses whole sentences */
+    private void forget(List<String> guesses) {
+        List<Reminders.Reminder> all = Reminders.all(this);
+        if (all.isEmpty()) {
+            say("Du hast keine Erinnerungen.");
+            return;
+        }
+        if (ALL_REMINDERS.matcher(guesses.get(0)).find() && all.size() > 1) {
+            Reminders.clear(this);
+            say("Alle " + all.size() + " Erinnerungen gelöscht.");
+            return;
+        }
+        if (LAST_REMINDER.matcher(guesses.get(0)).find()) {
+            forget(Collections.max(all, Comparator.comparingInt(r -> r.id)));
+            return;
+        }
+        long now = System.currentTimeMillis();
+        List<String> texts = new ArrayList<>();
+        List<Reminders.Reminder> meant = new ArrayList<>();
+        boolean hasTime = false;
+        for (String guess : guesses) {
+            TimeWords time = TimeWords.ofReminder(guess, localTime(now));
+            String text = Reminders.textOf(time.rest);
+            if (!text.isEmpty()) texts.add(text);
+            if (time.at == null || hasTime) continue;
+            hasTime = true;
+            for (Reminders.Reminder r : all) {
+                if (r.at / MINUTE == time.millis(now) / MINUTE) meant.add(r);
+            }
+        }
+        // Deleting the wrong one would go unnoticed, so better ask than guess.
+        if (!texts.isEmpty()) {
+            meant = NameFinder.findExactly(texts, all, r -> r.text, r -> "");
+        } else if (!hasTime) {
+            meant = all;
+        }
+        if (meant.size() == 1) {
+            forget(meant.get(0));
+            return;
+        }
+        if (meant.isEmpty()) meant = all;
+        List<MenuItem> items = new ArrayList<>();
+        for (Reminders.Reminder r : meant.subList(0, Math.min(meant.size(), MAX_PEOPLE))) {
+            items.add(new MenuItem(shortTime(r.at) + "\n" + cut(r.text), () -> forget(r)));
+        }
+        showMenu(items);
+        say("Welche soll ich löschen?");
+    }
+
+    private void forget(Reminders.Reminder reminder) {
+        Reminders.remove(this, reminder);
+        say("Gelöscht: " + (reminder.text.isEmpty()
+                ? Announcements.when(System.currentTimeMillis(), reminder.at) : reminder.text) + ".");
+    }
+
+    /** "15:30" today, else "5.1." */
+    private static String shortTime(long at) {
+        LocalDateTime time = localTime(at);
+        boolean today = time.toLocalDate().equals(LocalDate.now());
+        return time.format(DateTimeFormatter.ofPattern(today ? "HH:mm" : "d.M.", Locale.GERMAN));
+    }
+
+    /**
+     * The phone's own alarm is the one that surely wakes the user.
+     *
+     * @param guesses whole sentences, of which only some may have a time
+     */
+    private void setAlarm(List<String> guesses) {
+        long now = System.currentTimeMillis();
+        for (String guess : guesses) {
+            TimeWords time = TimeWords.ofAlarm(guess, localTime(now));
+            if (time.repeats) {
+                say("Regelmäßige Wecker stellst du in der Uhr-App.");
+                return;
+            }
+            if (time.at == null) continue;
+            long at = time.millis(now);
+            if (at <= now) {
+                say("Das ist schon vorbei.");
+                return;
+            }
+            // The alarm app only gets a time of day.
+            if (at > now + DAY) {
+                say("Der Wecker reicht nur 24 Stunden weit. Für später nimm eine Erinnerung.");
+                return;
+            }
+            // "In einer Minute" must not become the minute that has already begun.
+            long minute = (at + MINUTE - 1) / MINUTE * MINUTE;
+            LocalDateTime ring = localTime(minute);
+            Intent set = new Intent(AlarmClock.ACTION_SET_ALARM)
+                    .putExtra(AlarmClock.EXTRA_HOUR, ring.getHour())
+                    .putExtra(AlarmClock.EXTRA_MINUTES, ring.getMinute())
+                    .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (launch(set)) handler.postDelayed(() -> checkAlarm(minute), ALARM_IS_SET);
+            return;
+        }
+        say("Auf wie viel Uhr? Sag zum Beispiel: Weck mich um 7 Uhr.");
+    }
+
+    /** The alarm app does not report back, but the system knows the next alarm. */
+    private void checkAlarm(long at) {
+        AlarmManager.AlarmClockInfo next = getSystemService(AlarmManager.class).getNextAlarmClock();
+        String text;
+        if (next == null || next.getTriggerTime() > at + MINUTE) {
+            text = "Der Wecker ist noch nicht gestellt. Entsperre dein Handy oder schau in die Uhr-App.";
+        } else {
+            boolean another = next.getTriggerTime() < at - MINUTE;
+            text = (another ? "Vorher klingelt schon ein anderer Wecker, " : "Der Wecker klingelt ")
+                    + Announcements.when(System.currentTimeMillis(), next.getTriggerTime()) + ".";
+        }
+        if (ear.isListening()) {
+            toast(text);
+        } else {
+            say(text);
+        }
     }
 
     private void switchLight(boolean on) {

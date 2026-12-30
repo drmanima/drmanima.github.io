@@ -79,6 +79,28 @@ public class AnnouncementsTest {
     }
 
     @Test
+    public void when() {
+        long now = at(5, 14, 0);
+        assertEquals("heute um 15 Uhr 30", Announcements.when(now, at(5, 15, 30)));
+        assertEquals("morgen um 9 Uhr", Announcements.when(now, at(6, 9, 0)));
+        assertEquals("übermorgen um 9 Uhr", Announcements.when(now, at(7, 9, 0)));
+        assertTrue(Announcements.when(now, at(8, 9, 0)).matches("am [A-Z][a-z]+tag um 9 Uhr"));
+        assertTrue(Announcements.when(now, at(25, 9, 0)).matches("am 25\\. [A-Z][a-zä]+ um 9 Uhr"));
+    }
+
+    @Test
+    public void whatTheUserWantsToBeRemindedOf() {
+        List<Reminders.Reminder> list = new ArrayList<>();
+        assertEquals("Du hast keine Erinnerungen.", Announcements.reminders(at(5, 14, 0), list));
+        list.add(new Reminders.Reminder(1, at(5, 15, 30), "zu Rossmann gehen"));
+        list.add(new Reminders.Reminder(2, at(6, 9, 0), ""));
+        assertEquals("Heute um 15 Uhr 30: zu Rossmann gehen. Morgen um 9 Uhr.",
+                Announcements.reminders(at(5, 14, 0), list));
+        for (int i = 3; i < 8; i++) list.add(new Reminders.Reminder(i, at(6, 10, 0), "x"));
+        assertTrue(Announcements.reminders(at(5, 14, 0), list).endsWith("Dazu 3 weitere."));
+    }
+
+    @Test
     public void answers() {
         long now = at(23, 14, 5);
         assertEquals("Es ist 14 Uhr 5.", Announcements.time(now));

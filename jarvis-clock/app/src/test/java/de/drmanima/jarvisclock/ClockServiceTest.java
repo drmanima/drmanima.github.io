@@ -13,6 +13,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.app.KeyguardManager;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.SearchManager;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
@@ -29,6 +30,7 @@ import android.os.Bundle;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.os.Vibrator;
+import android.provider.AlarmClock;
 import android.provider.CalendarContract;
 import android.provider.ContactsContract;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
@@ -67,6 +69,7 @@ import org.robolectric.shadows.ShadowWindowManagerImpl;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
@@ -905,6 +908,212 @@ public class ClockServiceTest {
     }
 
     @Test
+    public void setsAReminder() {
+        mute();
+        listen();
+        hear("Erinnere mich in 20 Minuten an die Pizza");
+        assertTrue(lastToast(), lastToast().matches("Okay, ich erinnere dich .* um .*: Pizza\\."));
+        Reminders.Reminder reminder = Reminders.all(service.get()).get(0);
+        assertEquals("Pizza", reminder.text);
+        assertEquals(20 * 60_000, reminder.at - System.currentTimeMillis(), 61_000);
+    }
+
+    @Test
+    public void takesTheGuessThatHasATime() {
+        mute();
+        listen();
+        hear("Erinnere mich um neuen an die Pizza", "Erinnere mich morgen um neun an die Pizza");
+        assertEquals("Okay, ich erinnere dich morgen um 9 Uhr: Pizza.", lastToast());
+    }
+
+    @Test
+    public void saysWhyItCannotRemind() {
+        mute();
+        for (String[] c : new String[][]{
+                {"Erinnere mich an die Pizza",
+                        "Sag bitte auch, wann. Zum Beispiel: Erinnere mich um 15 Uhr an den Einkauf."},
+                {"Erinnere mich heute um 0 Uhr an die Pizza", "Das ist schon vorbei."},
+                {"Erinnere mich jeden Tag um 9 an die Pizza",
+                        "Regelmäßig erinnern kann ich noch nicht, nur an einem bestimmten Tag."}}) {
+            listen();
+            hear(c[0]);
+            assertEquals(c[1], lastToast());
+        }
+        assertTrue(Reminders.all(service.get()).isEmpty());
+    }
+
+    @Test
+    public void saysIfTheUserWouldNotSeeTheReminder() {
+        mute();
+        shadowOf(service.get().getSystemService(NotificationManager.class)).setNotificationsEnabled(false);
+        listen();
+        hear("Erinnere mich morgen um 9 an die Pizza");
+        assertEquals("Okay, ich erinnere dich morgen um 9 Uhr: Pizza."
+                + " Erlaube der Uhr aber bitte noch Mitteilungen.", lastToast());
+    }
+
+    @Test
+    public void listsReminders() {
+        mute();
+        remember("Pizza", "Rossmann");
+        listen();
+        hear("Welche Erinnerungen habe ich");
+        assertTrue(lastToast(), lastToast().contains("Pizza") && lastToast().contains("Rossmann"));
+    }
+
+    @Test
+    public void deletesTheReminderTheUserNames() {
+        mute();
+        remember("Pizza", "zu Rossmann gehen");
+        listen();
+        hear("Lösch die Erinnerung an Rossmann");
+        assertTrue(lastToast(), lastToast().startsWith("Gelöscht: ") && lastToast().endsWith("zu Rossmann gehen."));
+        assertEquals("Pizza", Reminders.all(service.get()).get(0).text);
+        listen();
+        hear("Lösch die Erinnerung");
+        assertTrue("there is only one", Reminders.all(service.get()).isEmpty());
+        listen();
+        hear("Lösch die Erinnerung");
+        assertEquals("Du hast keine Erinnerungen.", lastToast());
+    }
+
+    @Test
+    public void deletesTheLastOneOrAll() {
+        mute();
+        remember("Pizza", "Rossmann", "Müll");
+        Reminders.add(service.get(), System.currentTimeMillis() + 60_000, "neu");
+        listen();
+        hear("Lösch die letzte Erinnerung");
+        assertTrue(lastToast(), lastToast().endsWith("neu."));
+        assertEquals(3, Reminders.all(service.get()).size());
+        listen();
+        hear("Lösch alle Erinnerungen");
+        assertEquals("Alle 3 Erinnerungen gelöscht.", lastToast());
+        assertTrue(Reminders.all(service.get()).isEmpty());
+    }
+
+    @Test
+    public void asksWhichReminderToDelete() {
+        mute();
+        remember("Pizza", "Rossmann");
+        listen();
+        hear("Lösch die Erinnerung");
+        assertEquals("Welche soll ich löschen?", lastToast());
+        assertEquals(2, Reminders.all(service.get()).size());
+        assertTrue(menuLabels().get(1), menuLabels().get(1).endsWith(" Rossmann"));
+        tapItem(menuLabels().get(1));
+        assertEquals("Pizza", Reminders.all(service.get()).get(0).text);
+        assertEquals(1, Reminders.all(service.get()).size());
+
+        remember("Rossmann");
+        listen();
+        hear("Lösch die Erinnerung an Rosmann");
+        assertEquals("not sure enough", 2, Reminders.all(service.get()).size());
+        assertEquals("Welche soll ich löschen?", lastToast());
+    }
+
+    @Test
+    public void deletesAReminderByItsTime() {
+        mute();
+        listen();
+        hear("Erinnere mich morgen um 9 Uhr an die Pizza");
+        listen();
+        hear("Lösch die Erinnerung morgen um 10 Uhr");
+        assertEquals("there is only one, but it is another one", 1, Reminders.all(service.get()).size());
+        assertEquals("Welche soll ich löschen?", lastToast());
+        listen();
+        hear("Lösch die Erinnerung morgen um 9 Uhr");
+        assertTrue(Reminders.all(service.get()).isEmpty());
+    }
+
+    @Test
+    public void plansRemindersAgainThatTheSystemHasForgotten() {
+        remember("Pizza");
+        AlarmManager am = service.get().getSystemService(AlarmManager.class);
+        for (ShadowAlarmManager.ScheduledAlarm a : new ArrayList<>(alarms())) am.cancel(a.operation);
+        assertTrue(alarms().isEmpty());
+        Robolectric.buildService(ClockService.class).create();
+        assertEquals(1, alarms().size());
+    }
+
+    @Test
+    public void saysAReminderAloud() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.GERMANY);
+        Intent speak = new Intent(ClockService.ACTION_SPEAK_REMINDER)
+                .putExtra(ClockService.EXTRA_TEXT, "Erinnerung: Pizza.");
+        service.get().onStartCommand(speak, 0, 2);
+        assertEquals("Erinnerung: Pizza.", letSpeak());
+    }
+
+    @Test
+    public void doesNotSayAReminderIfThePhoneIsSilent() {
+        service.get().getSystemService(AudioManager.class).setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
+        service.get().onStartCommand(new Intent(ClockService.ACTION_SPEAK_REMINDER)
+                .putExtra(ClockService.EXTRA_TEXT, "Erinnerung: Pizza."), 0, 2);
+        assertNull(ShadowTextToSpeech.getLastTextToSpeechInstance());
+    }
+
+    @Test
+    public void setsTheAlarmOfThePhone() {
+        mute();
+        listen();
+        hear("Weck mich um 16:45 Uhr");
+        Intent set = nextActivity();
+        assertEquals(AlarmClock.ACTION_SET_ALARM, set.getAction());
+        assertEquals(16, set.getIntExtra(AlarmClock.EXTRA_HOUR, -1));
+        assertEquals(45, set.getIntExtra(AlarmClock.EXTRA_MINUTES, -1));
+        assertTrue(set.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false));
+        assertTrue((set.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+
+        // What the alarm app does with it
+        Calendar alarm = Calendar.getInstance();
+        alarm.set(Calendar.HOUR_OF_DAY, 16);
+        alarm.set(Calendar.MINUTE, 45);
+        alarm.set(Calendar.SECOND, 0);
+        if (alarm.getTimeInMillis() <= System.currentTimeMillis()) alarm.add(Calendar.DAY_OF_YEAR, 1);
+        alarmManager().setAlarmClock(new AlarmManager.AlarmClockInfo(alarm.getTimeInMillis(), null),
+                PendingIntent.getActivity(service.get(), 9, new Intent("ring"), PendingIntent.FLAG_IMMUTABLE));
+        wait(Duration.ofSeconds(4));
+        assertTrue(lastToast(), lastToast().matches("Der Wecker klingelt (heute|morgen) um 16 Uhr 45\\."));
+    }
+
+    @Test
+    public void admitsThatTheAlarmIsNotSet() {
+        mute();
+        listen();
+        hear("Weck mich um 7");
+        wait(Duration.ofSeconds(4));
+        assertEquals("Der Wecker ist noch nicht gestellt. Entsperre dein Handy oder schau in die Uhr-App.",
+                lastToast());
+    }
+
+    @Test
+    public void saysWhichAlarmsItCannotSet() {
+        mute();
+        for (String[] c : new String[][]{
+                {"Stell den Wecker", "Auf wie viel Uhr? Sag zum Beispiel: Weck mich um 7 Uhr."},
+                {"Weck mich übermorgen um 7",
+                        "Der Wecker reicht nur 24 Stunden weit. Für später nimm eine Erinnerung."},
+                {"Weck mich jeden Tag um 7", "Regelmäßige Wecker stellst du in der Uhr-App."}}) {
+            listen();
+            hear(c[0]);
+            assertEquals(c[1], lastToast());
+            assertNull(c[0], nextActivity());
+        }
+    }
+
+    @Test
+    public void showsTheAlarms() {
+        mute();
+        listen();
+        hear("Lösch den Wecker");
+        assertEquals(AlarmClock.ACTION_SHOW_ALARMS, nextActivity().getAction());
+        listen();
+        hear("Wann klingelt der Wecker");
+        assertEquals("Es ist kein Wecker gestellt.", lastToast());
+    }
+
+    @Test
     public void tapsOnAButtonByItsName() throws Exception {
         ScreenControlTest.FakeScreen screen = new ScreenControlTest.FakeScreen();
         AccessibilityNodeInfo cancel = screen.addButton("Abbrechen"), send = screen.addButton("Senden");
@@ -1401,6 +1610,16 @@ public class ClockServiceTest {
         launcher.addCategory(Intent.CATEGORY_LAUNCHER);
         pm.addIntentFilterForActivity(component, launcher);
         return component;
+    }
+
+    /** One hour apart, starting in an hour. */
+    private void remember(String... texts) {
+        long at = System.currentTimeMillis();
+        for (String text : texts) Reminders.add(service.get(), at += 3_600_000, text);
+    }
+
+    private static String lastToast() {
+        return ShadowToast.getTextOfLatestToast();
     }
 
     private void showNumbers() throws InterruptedException {

@@ -1,7 +1,13 @@
 package de.drmanima.jarvisclock;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
 /** The German sentences the clock speaks. */
 final class Announcements {
@@ -105,6 +111,46 @@ final class Announcements {
         c.set(Calendar.SECOND, 0);
         c.set(Calendar.MILLISECOND, 0);
         return c.getTimeInMillis();
+    }
+
+    /** "morgen um 9 Uhr" or "am 5. Januar um 9 Uhr" */
+    static String when(long now, long at) {
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate day = Instant.ofEpochMilli(at).atZone(zone).toLocalDate();
+        long days = ChronoUnit.DAYS.between(Instant.ofEpochMilli(now).atZone(zone).toLocalDate(), day);
+        String name = days == 0 ? "heute" : days == 1 ? "morgen" : days == 2 ? "übermorgen"
+                : "am " + day.format(DateTimeFormatter.ofPattern(
+                        days > 0 && days < 7 ? "EEEE" : days > 0 && days < 365 ? "d. MMMM" : "d. MMMM yyyy",
+                        Locale.GERMAN));
+        return name + " um " + clock(at);
+    }
+
+    /** What the user wants to be reminded of; nobody wants to listen to more than a few. */
+    static String reminders(long now, List<Reminders.Reminder> reminders) {
+        if (reminders.isEmpty()) return "Du hast keine Erinnerungen.";
+        StringBuilder s = new StringBuilder();
+        for (Reminders.Reminder r : reminders.subList(0, Math.min(reminders.size(), AGENDA_MAX))) {
+            s.append(line(now, r)).append(". ");
+        }
+        int more = reminders.size() - AGENDA_MAX;
+        if (more > 0) s.append("Dazu ").append(more == 1 ? "eine weitere." : more + " weitere.");
+        return s.toString().trim();
+    }
+
+    /** "Heute um 15 Uhr 30: zu Rossmann gehen" */
+    static String line(long now, Reminders.Reminder r) {
+        String when = when(now, r.at);
+        return when.substring(0, 1).toUpperCase(Locale.GERMAN) + when.substring(1)
+                + (r.text.isEmpty() ? "" : ": " + r.text);
+    }
+
+    /** For reminders that are due at the same time. */
+    static String remind(List<Reminders.Reminder> due) {
+        StringBuilder s = new StringBuilder("Erinnerung:");
+        for (Reminders.Reminder r : due) {
+            s.append(' ').append(r.text.isEmpty() ? "Du wolltest jetzt erinnert werden" : r.text).append('.');
+        }
+        return s.toString();
     }
 
     static String timerDone(long total) {
