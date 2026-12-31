@@ -543,6 +543,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @media(max-width:380px){.wrap{padding:0 12px}.rb{grid-template-columns:96px 1fr}.ring{width:96px;height:96px}.ring .n b{font-size:32px}.dock button{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 .tabpane [hidden]{display:none}
+.unsure{margin:8px 0 12px;font-size:13px;line-height:1.4;color:var(--gold)}
 .tmr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .tmr button{min-height:78px;padding:10px 12px;text-align:left;border-radius:14px;border:1px solid var(--border);background:var(--panel2);color:var(--text);cursor:pointer;display:grid;gap:2px}
 .tmr span{font-size:13px;color:var(--muted)}.tmr b{font:600 21px/1.15 var(--fdisp);font-variant-numeric:tabular-nums}.tmr small{font-size:12px;color:var(--faint)}
@@ -574,7 +575,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <section class="glass" id="stRank" aria-label="Stärkster Droide"></section>
 <section class="glass" aria-labelledby="stNowH"><h2 id="stNowH">Jetzt im Spiel</h2><div class="ev" id="stNow"></div></section>
 <section class="glass" aria-labelledby="stNextH"><h2 id="stNextH">Als Nächstes</h2><ul class="nextl" id="stNext"></ul></section>
-<section class="glass" aria-labelledby="stPatchH"><h2 id="stPatchH">Neu in Patch 1.43</h2><p>Verträge für Boss B9 zahlen Syndicate Tokens, und alles davon übersteht den Super Rebirth. Am 26. Dezember soll roter Kyber mit Rebirth 51 bis 55 kommen.</p>
+<section class="glass" aria-labelledby="stPatchH"><h2 id="stPatchH">Neu in Patch 1.43</h2><p>Verträge für Boss B9 zahlen Syndicate Tokens, und alles davon übersteht den Super Rebirth. Seit 26. Dezember gibt es Kyber Rot und Rebirth 51 bis 55. Der B9-Shop hat neue Preise.</p>
 <button class="act" type="button" data-go="Mehr" data-sub="Taktik">Taktik öffnen</button>
 <button class="act ghost" type="button" data-go="Mehr" data-sub="News">Alle Patchnotes</button></section>
 </section>
@@ -606,7 +607,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 
 
-<section class="tabpane" data-pane="Rebirth"><div class="lbl">PFAD</div><div class="paths" id="paths"></div><div class="hint">Alle 6 Pfade bis RB50 auswählbar. Ab RB43 werden Kyber-Farben verlangt. Pfad 6: überarbeitete Anforderungen seit v1.35.</div><div class="card">
+<section class="tabpane" data-pane="Rebirth"><div class="lbl">PFAD</div><div class="paths" id="paths"></div><div class="hint">Alle 6 Pfade bis RB55 auswählbar. Ab RB43 werden Kyber-Farben verlangt, zum Schluss Rot. Pfad 6: überarbeitete Anforderungen seit v1.35.</div><div class="card">
 <div class="lbl" style="margin-bottom:10px">DEIN RANG</div>
 <div class="stand">
 <div class="stepper">
@@ -629,17 +630,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 </div><section class="card rk" id="rankBox" aria-label="Rangliste nach Credits pro Sekunde"></section><div class="box">
 <button aria-expanded="false" class="boxhead" id="fuhead" type="button"><span id="futitle">FUSIONSMASCHINE</span><span class="caret" id="fucaret">▾</span></button>
 <div id="fubody"></div>
-</div><div class="tipbox"><b>💎 KYBER · SEIT v1.32</b><br/>Kyber ist Tier 8. Kyber-Droiden starten inaktiv und werden bei Huyang aktiviert. Die Farbe bestimmt das Einkommen: Grün ×3 (40 %) · Blau ×3,25 (30 %) · Lila ×3,6 (20 %) · Gelb ×4,2 (10 %). Nach 14 Würfen ohne Gelb ist der nächste sicher Gelb. Neu würfeln kann auch verschlechtern. <b>Erst alle Kyber-Droiden aktivieren, dann erst neu würfeln:</b> Ein aktivierter Mythischer bringt für 10 Kristalle im Schnitt gut das Dreifache, der Weg von Grün zu Gelb kostet rund 60 Kristalle für 40 % mehr. 3× derselbe Stellar → Kyber. RB36–40 brauchen je drei <b>aktivierte</b> Kyber-Droiden. Bauplanhaufen 5/5 (400 Nova) kann bis Beskar liefern. Cantina-Quests geben Kyber-Kristalle; World-Mission-Kisten ebenfalls.</div><div class="tipbox"><b>AKTUELLER TIPP</b><br/>Fusionen verbrauchen ihre Zutaten. Seit v1.38 zählen Fusionsergebnisse auch für ihre Zutaten, sofern die Variante ausreicht. Kyber muss aktiviert sein. Bei Fusionen bestimmt der niedrigste eingesetzte Tier den Ergebnis-Tier.</div></section><section class="tabpane" data-pane="Taktik">
+</div><div class="tipbox"><b>💎 KYBER · SEIT v1.32</b><br/>Kyber ist Tier 8. Kyber-Droiden starten inaktiv und werden bei Huyang aktiviert. Die Farbe bestimmt das Einkommen: Grün ×3 (35 %) · Blau ×3,25 (30 %) · Lila ×3,6 (20 %) · Gelb ×4,2 (10 %) · Rot ×4,8 (5 %). Nach 14 Würfen ohne Rot ist der nächste sicher Rot. Neu würfeln kann auch verschlechtern. <b>Erst alle Kyber-Droiden aktivieren, dann erst neu würfeln:</b> Ein aktivierter Mythischer bringt für 10 Kristalle im Schnitt gut das Dreifache, bis Rot sind es im Schnitt 97 Kristalle, höchstens 150. Drei gelbe Kopien desselben Droiden ergeben per Fusion eine rote. 3× derselbe Stellar → Kyber. RB36–40 brauchen je drei <b>aktivierte</b> Kyber-Droiden. Bauplanhaufen 5/5 (400 Nova) kann bis Beskar liefern. Cantina-Quests geben Kyber-Kristalle; World-Mission-Kisten ebenfalls.</div><div class="tipbox"><b>AKTUELLER TIPP</b><br/>Fusionen verbrauchen ihre Zutaten. Seit v1.38 zählen Fusionsergebnisse auch für ihre Zutaten, sofern die Variante ausreicht. Kyber muss aktiviert sein. Bei Fusionen bestimmt der niedrigste eingesetzte Tier den Ergebnis-Tier.</div></section><section class="tabpane" data-pane="Taktik">
 <section class="glass" id="srCalc" aria-labelledby="srCalcH"></section>
 <section class="glass" id="dailyList" aria-labelledby="dailyH"></section>
 <section class="glass" id="b9List" aria-labelledby="b9H"></section>
 <section class="glass" id="autoList" aria-labelledby="autoH"></section>
 <section class="glass" aria-labelledby="tkH"><h2 id="tkH">Was wirklich zählt</h2><ul class="tips">
 <li><b>Kyber:</b> Erst jeden Kyber-Droiden aktivieren, dann neu würfeln. Vom Neuwürfeln hast du nur in diesem Lauf etwas.</li>
-<li><b>Roter Kyber:</b> Bleibst du bis 26. Dezember im selben Lauf, hebe Kristalle für Neuwürfe auf. Beim Super Rebirth verfallen sie.</li>
-<li><b>Scourge oder Kyber:</b> Gegen Stellar reichen 3 aufgestellte Scourge-Droiden. Gegen grünen Kyber brauchst du 27, gegen Gelb kommst du nie hin (41 nötig, 38 Plätze).</li>
+<li><b>Kyber Rot:</b> Nimm vor dem Würfeln bei Huyang den Vertrag Crystal Run an, er zahlt 64 bis 256 Tokens. Nötig ist Rot erst ab Rebirth 53. Einen gelben Droiden neu zu würfeln lohnt selten: 5,6 % Chance auf Rot, sonst wird er schlechter.</li>
+<li><b>Scourge oder Kyber:</b> Gegen Stellar reichen 3 aufgestellte Scourge-Droiden. Gegen grünen Kyber brauchst du 27, gegen Gelb (41 nötig, 38 Plätze) und Rot kommst du nie hin.</li>
 <li><b>Fusion:</b> AXI-POD, LOW-MO, MO-TRO, LUG-G und SRV-O brauchen nur einen Mythischen und verdienen über 4,5 Mio pro Sekunde auf grünem Kyber. RIV-3T ist etwas stärker, frisst aber drei.</li>
-<li><b>Verträge:</b> Du hast immer nur einen und kannst ihn nicht abbrechen. The Enforcer zahlt 480 Tokens für eine Weltmission mit 3 Sternen. Salvage Expert gibt es nur mit Upgrade Chip Station. Kommt ab Stufe 20 The Masterpiece, baust du zwei reine Fusionsdroiden für 1.440 Tokens, laut Text reichen auch gewöhnliche wie ION Probe.</li>
+<li><b>Verträge:</b> Du hast immer nur einen, abbrechen geht nur mit Contract Cancel aus dem B9-Shop. The Enforcer zahlt 480 Tokens für eine Weltmission mit 3 Sternen. Salvage Expert gibt es nur mit Upgrade Chip Station. Kommt ab Stufe 20 The Masterpiece, baust du zwei reine Fusionsdroiden für 1.440 Tokens, laut Text reichen auch gewöhnliche wie ION Probe.</li>
 </ul></section>
 <section class="glass" aria-labelledby="noH"><h2 id="noH">Lieber nicht automatisieren</h2><p>Makros, Autoklicker und Bots verstoßen gegen Epics Nutzungsbedingungen („bot software to automate play“) und können dein ganzes Epic-Konto kosten. Die Nova-Kiste erkennt Stillstand ohnehin nach 60 Sekunden.</p></section>
 </section>
@@ -680,11 +681,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <input id="bossDamage" min="0" step="1000" style="display:block;width:100%;margin:8px 0;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px" type="number" value="0"/>
 <div class="metric"><div class="v" id="bossProgress">0 / 240.000</div><div class="n" id="bossNext">Nächstes Ziel: 45.000 → 300 Nova</div></div>
 <p id="bossRepeat" style="font-size:11px;color:var(--muted)">Nach 240.000 Schaden: 5 Nova je weitere 20.000 Schaden.</p>
-</section><div class="tipbox"><b>🗓 SCOURGE FRIDAYS:</b> Freitags 06:00 bis samstags 06:00 MEZ (zwei Quellen; eine dritte nennt 04:00). Weltmissionen alle 20 Minuten. Scourgedex seit v1.37.2 dauerhaft für Abgaben geöffnet (5–25 Nova je Seltenheit).</div></section><section class="tabpane" data-pane="News"><section class="live"><div class="livehead"><span class="livever">● GAME v1.43.1</span><span class="livecheck">geprüft 21.12.2026</span></div>
+</section><div class="tipbox"><b>🗓 SCOURGE FRIDAYS:</b> Freitags 06:00 bis samstags 06:00 MEZ (zwei Quellen; eine dritte nennt 04:00). Weltmissionen alle 20 Minuten. Scourgedex seit v1.37.2 dauerhaft für Abgaben geöffnet (5–25 Nova je Seltenheit).</div></section><section class="tabpane" data-pane="News"><section class="live"><div class="livehead"><span class="livever">● GAME v1.43.3</span><span class="livecheck">geprüft 31.12.2026</span></div>
+<p><b>Kyber Rot (26.12.):</b> Neue höchste Kyber-Farbe mit ×4,8 Einkommen und <b>Rebirth 51 bis 55</b> auf allen 6 Pfaden. Huyang garantiert nach 14 Würfen ohne Rot jetzt Rot statt Gelb.</p>
+<p>✓ <b>RB51–55</b> sind für alle Pfade drin, abgeglichen zwischen Droid Tycoon Helper und Fan-Wiki. Offen ist nur Rebirth 53: Beim dritten Droiden nennen drei Guides Rot, zwei Gelb. Die App zeigt Rot.</p>
+<p><b>v1.43.2 (23.12.):</b> Neue Preise im B9-Shop, dazu die Upgrades <b>Contract Cancel</b> und <b>More Nova Crates</b>. Vier neue Vertragsarten: The Mechanic, The Overhaul, Crystal Run, Talent Scout. Krits und Echo Strikes zählen als Treffer für Syndicate Associate.</p>
+<p><b>v1.43.3 (23.12.):</b> Syndicate-Stufen gehen nicht mehr verloren. Ikonische Droiden lassen sich nicht mehr für Verträge abgeben.</p>
 <p><b>v1.43.0 (19.12.):</b> Neues <b>Reputation-System</b>. In der Cantina gibt es Verträge vom Syndicate Job Board, 50 Stufen in 5 Rängen. Bezahlt wird in Syndicate Tokens, damit kaufst du bei Boss B9 dauerhafte Upgrades. Stufe, Tokens und Upgrades überstehen den Super Rebirth. Boss B9 selbst gibt es ab Stufe 40. Was sich im Shop zuerst lohnt, steht unter Taktik.</p>
 <p>B1 Mercenary verdoppelt jetzt Kyber-Kristalle statt Cantina-Belohnungen. Fusionsdroiden und inaktive Kyber zählen richtig für Rebirth-Belohnungen. Scourge-Baupläne blockieren keine Kyber-Baupläne mehr. Fusion Preservation legt Droiden zurück in den Slot. Laut einer Quelle heißt Auto Roll jetzt Kyber bzw. Trait Calibrator und kostet je 5.000 Nova.</p>
 <p><b>v1.43.1 (20.12.):</b> Neue Verträge starten nicht mehr automatisch, wenn du einen fertigen abgibst.</p>
-<p><b>Als Nächstes (26.12., unbestätigt):</b> Roter Kyber und Rebirth 51 bis 55. Die Anforderungen sind noch nicht bekannt.</p>
 <p><b>v1.42.0 (04.12.):</b> 10 neue Rebirth-Stufen, Maximum jetzt <b>RB50</b>. Winter-Adventskalender (bis 03.01.) und zweiteiliges B2-EMO-Winter-Event. Neues Nova-Upgrade „Auto Roll“ für Kyber- und Droiden-Merkmale. Eventpässe geben ihren 2×-Fortschritt jetzt rückwirkend. Fusionsdroiden leichter zu finden, bessere Performance auf schwachen Geräten. Hotfix 1.42.2: Schwere Tagesquests können fehlende Fusions-Baupläne liefern.</p>
 <p><b>v1.41.0 (26.11.):</b> Neue Kyber-Farbe <b>Gelb</b>. Kyber-Farben bei Huyang neu würfelbar, Pech-Schutz garantiert Gelb. Echo-Strike-Charge im Nova-Shop. Life Day kehrt für ein Wochenende zurück (28.–29.11.). Hotfix 1.41.3 (29.11.): kein Nova-Limit mehr im Life-Day-Event, Echo-Charge-Sound nicht mehr global.</p>
 <p><b>v1.40:</b> Life-Day-Event, doppelte Boosts, 11 neue Fusionsdroiden.</p>
@@ -693,9 +697,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 <section class="live" style="border-color:var(--border);background:var(--panel2)"><div class="livehead"><span class="livever" style="color:var(--cyan)">○ v1.39.0</span><span class="livecheck">14.11.2026</span></div>
 <p><b>Echo Strike:</b> Zusätzliche Spitzhackentreffer im Depot und Fusionstank nach 0,2 Sekunden. Jeder weitere Echo-Treffer hat die halbe vorherige Chance. Echos können einzeln kritisch treffen.</p>
 <p><b>v1.38:</b> Droidenhandel, Fusionen erfüllen Rebirth-Anforderungen ihrer Zutaten, neue Nova-Upgrades. Merkmale lassen sich seit v1.38.3 sperren; BB-8-Bonus repariert.</p>
-<div class="srcs"><a href="https://droidex.dubtrackr.win/updates/droid-tycoon-v1-39/">v1.39 ↗</a><a href="https://droidex.dubtrackr.win/updates/droid-tycoon-v1-38/">v1.38 ↗</a></div></section><div class="tipbox"><b>PFAD 6:</b> Alle 50 Stufen nach den aktuellen Anforderungen, geprüft mit v1.43.</div><footer>
-    Höhere Varianten erfüllen niedrigere mit: Standard → Gold → Diamant → Regenbogen → Beskar → Galaktisch → Stellar → Kyber (Grün) → Blau → Lila → Gelb. Scourge zählt für jede Variante bis Kyber, aber nicht für eine Kyber-Farbe.<br/>
-    Tracker-Daten: RB1–50 (Pfade 1–6) · Kyber-Farben · 28 Fusionen · Scourge · Nova-Rebirth-Werte · Patchstand v1.43.1, geprüft 21.12.2026.<br/>
+<div class="srcs"><a href="https://droidex.dubtrackr.win/updates/droid-tycoon-v1-39/">v1.39 ↗</a><a href="https://droidex.dubtrackr.win/updates/droid-tycoon-v1-38/">v1.38 ↗</a></div></section><div class="tipbox"><b>PFAD 6:</b> Alle 55 Stufen nach den aktuellen Anforderungen, geprüft mit v1.43.</div><footer>
+    Höhere Varianten erfüllen niedrigere mit: Standard → Gold → Diamant → Regenbogen → Beskar → Galaktisch → Stellar → Kyber (Grün) → Blau → Lila → Gelb → Rot. Scourge zählt für jede Variante bis Kyber, aber nicht für eine Kyber-Farbe.<br/>
+    Tracker-Daten: RB1–55 (Pfade 1–6) · Kyber-Farben · 28 Fusionen · Scourge · Nova-Rebirth-Werte · Patchstand v1.43.3, geprüft 31.12.2026.<br/>
     ⚠ Rebirth-Anforderungen werden nur geändert, wenn eine belastbare Quelle neue Werte bestätigt.
   </footer><details class="card"><summary>DATENSICHERUNG</summary><p class="note">Vor einem Versionswechsel exportieren. Import ersetzt die gespeicherten Companion-Daten.</p><button class="toolbtn" id="backupOut">JSON exportieren</button><button class="toolbtn" id="backupIn">JSON importieren</button><input accept="application/json,.json" hidden="" id="backupFile" type="file"/><p id="backupStatus" role="status"></p></details><div class="note">Grundseltenheiten: Droid Tycoon Helper / Droidex, Stand 12.11.2026. Sterne sind eine Companion-Kennzeichnung.</div></section></div>
 <nav class="dock" aria-label="Hauptnavigation"><div class="bar">
@@ -719,10 +723,11 @@ const TIER = {
   KyberBlau:  {l:"KYBER BLAU", fg:"#8DB8FF", bg:"rgba(70,130,255,.20)",  bd:"#4672D8"},
   KyberLila:  {l:"KYBER LILA", fg:"#DDA4FF", bg:"rgba(165,85,255,.20)",  bd:"#8E52D6"},
   KyberGelb:  {l:"KYBER GELB", fg:"#FFE36E", bg:"rgba(255,215,70,.17)",  bd:"#B89C25"},
+  KyberRot:   {l:"KYBER ROT",  fg:"#FF9C94", bg:"rgba(255,70,60,.20)",   bd:"#C8443C"},
   Scourge:    {l:"SCOURGE",    fg:"#F09AFF", bg:"rgba(213,79,208,.18)", bd:"#A142AD"},
 };
-const TKEYS = ["Basis","Gold","Diamant","Regenbogen","Beskar","Galaktisch","Stellar","Kyber","KyberBlau","KyberLila","KyberGelb","Scourge"];
-const TRANK = {Basis:0,Gold:1,Diamant:2,Regenbogen:3,Beskar:4,Galaktisch:5,Stellar:6,Kyber:7,Scourge:8,KyberBlau:9,KyberLila:10,KyberGelb:11};
+const TKEYS = ["Basis","Gold","Diamant","Regenbogen","Beskar","Galaktisch","Stellar","Kyber","KyberBlau","KyberLila","KyberGelb","KyberRot","Scourge"];
+const TRANK = {Basis:0,Gold:1,Diamant:2,Regenbogen:3,Beskar:4,Galaktisch:5,Stellar:6,Kyber:7,Scourge:8,KyberBlau:9,KyberLila:10,KyberGelb:11,KyberRot:12};
 const T = t => TIER[t] || TIER.Basis;
 const chipCss = t => { const c=T(t); return `color:${c.fg};background:${c.bg};border:1px solid ${c.bd};`; };
 const d = (n,t) => ({n,t});
@@ -778,7 +783,12 @@ const CYCLES = {
     {lvl:47,cr:"500 Qa",d:[d("BI-Bit","KyberBlau"),d("Tri-TEK","KyberLila"),d("Strike-ORB","KyberLila")]},
     {lvl:48,cr:"800 Qa",d:[d("STRD-3","KyberBlau"),d("UTIL-TEC","KyberLila"),d("SEN-TRI","KyberGelb")]},
     {lvl:49,cr:"1,3 Qi",d:[d("OPT-AR","KyberLila"),d("B2 Super","KyberLila"),d("TRAK-R","KyberGelb")]},
-    {lvl:50,cr:"2,1 Qi",d:[d("N-UL","KyberLila"),d("RIC-1200","KyberGelb"),d("JO9-4MN","KyberGelb")]}
+    {lvl:50,cr:"2,1 Qi",d:[d("N-UL","KyberLila"),d("RIC-1200","KyberGelb"),d("JO9-4MN","KyberGelb")]},
+    {lvl:51,cr:"3,5 Qi",d:[d("KL-NK","KyberGelb"),d("KT","KyberLila"),d("Opti-Pod","KyberGelb")]},
+    {lvl:52,cr:"5,8 Qi",d:[d("RIV-3T","KyberGelb"),d("ORB-Walker","KyberGelb"),d("LO","KyberGelb")]},
+    {lvl:53,cr:"9,5 Qi",d:[d("LUG-G","KyberGelb"),d("AMP Walker","KyberGelb"),d("Loadlifter","KyberRot")]},
+    {lvl:54,cr:"15,5 Qi",d:[d("X-ONK","KyberGelb"),d("MO-Trak","KyberGelb"),d("Opti-STRK","KyberRot")]},
+    {lvl:55,cr:"26 Qi",d:[d("AX-L","KyberGelb"),d("RIC","KyberRot"),d("KX","KyberRot")]}
   ],
   2:[
     {lvl:1,cr:"10k",d:[d("ID10","Basis"),d("Mouse","Basis"),d("Gonk","Basis")]},
@@ -830,7 +840,12 @@ const CYCLES = {
     {lvl:47,cr:"500 Qa",d:[d("N-UL","KyberBlau"),d("MO-Trak","KyberLila"),d("RIC-1200","KyberLila")]},
     {lvl:48,cr:"800 Qa",d:[d("AX-L","KyberBlau"),d("Groundmech","KyberLila"),d("IG","KyberGelb")]},
     {lvl:49,cr:"1,3 Qi",d:[d("STRD-3","KyberLila"),d("Opti-Pod","KyberLila"),d("B1 Heavy","KyberGelb")]},
-    {lvl:50,cr:"2,1 Qi",d:[d("RO-TOR","KyberLila"),d("UTIL-TEC","KyberGelb"),d("MPH","KyberGelb")]}
+    {lvl:50,cr:"2,1 Qi",d:[d("RO-TOR","KyberLila"),d("UTIL-TEC","KyberGelb"),d("MPH","KyberGelb")]},
+    {lvl:51,cr:"3,5 Qi",d:[d("SCRP-R","KyberGelb"),d("R6","KyberLila"),d("AMP Walker","KyberGelb")]},
+    {lvl:52,cr:"5,8 Qi",d:[d("ARM-CORE","KyberGelb"),d("Snow Mouse","KyberGelb"),d("Gunrunner","KyberGelb")]},
+    {lvl:53,cr:"9,5 Qi",d:[d("ORB-XL","KyberGelb"),d("DRFT-R","KyberGelb"),d("Mono-WLKR","KyberRot")]},
+    {lvl:54,cr:"15,5 Qi",d:[d("FUS-3","KyberGelb"),d("Strike-ORB","KyberGelb"),d("R2","KyberRot")]},
+    {lvl:55,cr:"26 Qi",d:[d("RIV-3T","KyberGelb"),d("PZ","KyberRot"),d("Tri-TEK","KyberRot")]}
   ],
   3:[
     {lvl:1,cr:"10k",d:[d("Mouse","Basis"),d("Pit","Basis"),d("Gonk","Basis")]},
@@ -882,7 +897,12 @@ const CYCLES = {
     {lvl:47,cr:"500 Qa",d:[d("RIV-3T","KyberBlau"),d("Snow Mouse","KyberLila"),d("Cyclens","KyberLila")]},
     {lvl:48,cr:"800 Qa",d:[d("MO-TRO","KyberBlau"),d("PLNK","KyberLila"),d("PZ","KyberGelb")]},
     {lvl:49,cr:"1,3 Qi",d:[d("LOW-MO","KyberLila"),d("ORB-Walker","KyberLila"),d("ECG","KyberGelb")]},
-    {lvl:50,cr:"2,1 Qi",d:[d("HV-EE","KyberLila"),d("KX","KyberGelb"),d("BB","KyberGelb")]}
+    {lvl:50,cr:"2,1 Qi",d:[d("HV-EE","KyberLila"),d("KX","KyberGelb"),d("BB","KyberGelb")]},
+    {lvl:51,cr:"3,5 Qi",d:[d("KL-NK","KyberGelb"),d("SEN-TRI","KyberLila"),d("Cyclo-Grav","KyberGelb")]},
+    {lvl:52,cr:"5,8 Qi",d:[d("N-UL","KyberGelb"),d("RIC","KyberGelb"),d("LEP","KyberGelb")]},
+    {lvl:53,cr:"9,5 Qi",d:[d("OPT-AR","KyberGelb"),d("B2 Heavy","KyberGelb"),d("TRAK-R","KyberRot")]},
+    {lvl:54,cr:"15,5 Qi",d:[d("RO-TOR","KyberGelb"),d("Groundmech","KyberGelb"),d("B2 Super","KyberRot")]},
+    {lvl:55,cr:"26 Qi",d:[d("QIK-BIT","KyberGelb"),d("Loadlifter","KyberRot"),d("DRFT-R","KyberRot")]}
   ],
   4:[
     {lvl:1,cr:"10k",d:[d("ID10","Basis"),d("Pit","Basis"),d("DRK-1 Probe","Basis")]},
@@ -934,7 +954,12 @@ const CYCLES = {
     {lvl:47,cr:"500 Qa",d:[d("X-ONK","KyberBlau"),d("EGL","KyberLila"),d("MPH","KyberLila")]},
     {lvl:48,cr:"800 Qa",d:[d("BI-Bit","KyberBlau"),d("R2","KyberLila"),d("KT","KyberGelb")]},
     {lvl:49,cr:"1,3 Qi",d:[d("SRV-O","KyberLila"),d("TDA","KyberLila"),d("HAUL-R","KyberGelb")]},
-    {lvl:50,cr:"2,1 Qi",d:[d("SKM-MR","KyberLila"),d("Loadlifter","KyberGelb"),d("Strike-ORB","KyberGelb")]}
+    {lvl:50,cr:"2,1 Qi",d:[d("SKM-MR","KyberLila"),d("Loadlifter","KyberGelb"),d("Strike-ORB","KyberGelb")]},
+    {lvl:51,cr:"3,5 Qi",d:[d("LOW-MO","KyberGelb"),d("LEP","KyberLila"),d("B2 Heavy","KyberGelb")]},
+    {lvl:52,cr:"5,8 Qi",d:[d("AX-L","KyberGelb"),d("Tri-TEK","KyberGelb"),d("MO-Trak","KyberGelb")]},
+    {lvl:53,cr:"9,5 Qi",d:[d("HV-EE","KyberGelb"),d("IG","KyberGelb"),d("Mono-WLKR","KyberRot")]},
+    {lvl:54,cr:"15,5 Qi",d:[d("STRD-3","KyberGelb"),d("TRAK-R","KyberGelb"),d("B2 Super","KyberRot")]},
+    {lvl:55,cr:"26 Qi",d:[d("N-UL","KyberGelb"),d("PZ","KyberRot"),d("RIC-1200","KyberRot")]}
   ],
   5:[
     {lvl:1,cr:"10k",d:[d("ID10","Basis"),d("Mouse","Basis"),d("Gonk","Basis")]},
@@ -986,7 +1011,12 @@ const CYCLES = {
     {lvl:47,cr:"500 Qa",d:[d("ARM-CORE","KyberBlau"),d("DRFT-R","KyberLila"),d("JO9-4MN","KyberLila")]},
     {lvl:48,cr:"800 Qa",d:[d("AXI-POD","KyberBlau"),d("Mono-WLKR","KyberLila"),d("AMP Walker","KyberGelb")]},
     {lvl:49,cr:"1,3 Qi",d:[d("ORB-XL","KyberLila"),d("LNG-Shot","KyberLila"),d("PLNK","KyberGelb")]},
-    {lvl:50,cr:"2,1 Qi",d:[d("TOR-Q","KyberLila"),d("EGL","KyberGelb"),d("Snow Mouse","KyberGelb")]}
+    {lvl:50,cr:"2,1 Qi",d:[d("TOR-Q","KyberLila"),d("EGL","KyberGelb"),d("Snow Mouse","KyberGelb")]},
+    {lvl:51,cr:"3,5 Qi",d:[d("SRV-O","KyberGelb"),d("HAUL-R","KyberLila"),d("Cyclens","KyberGelb")]},
+    {lvl:52,cr:"5,8 Qi",d:[d("X-ONK","KyberGelb"),d("Strike-ORB","KyberGelb"),d("Tri-TEK","KyberGelb")]},
+    {lvl:53,cr:"9,5 Qi",d:[d("BI-Bit","KyberGelb"),d("UTIL-TEC","KyberGelb"),d("B2 Heavy","KyberRot")]},
+    {lvl:54,cr:"15,5 Qi",d:[d("MO-TRO","KyberGelb"),d("MO-Trak","KyberGelb"),d("IG","KyberRot")]},
+    {lvl:55,cr:"26 Qi",d:[d("SKM-MR","KyberGelb"),d("TDA","KyberRot"),d("Proto-Roller","KyberRot")]}
   ],
   6:[
     {lvl:1,cr:"10k",d:[d("GONK","Basis"),d("MOUSE","Basis"),d("ID10","Basis")]},
@@ -1038,7 +1068,12 @@ const CYCLES = {
     {lvl:47,cr:"500 Qa",d:[d("HV-EE","KyberBlau"),d("LNG-Shot","KyberLila"),d("Loadlifter","KyberLila")]},
     {lvl:48,cr:"800 Qa",d:[d("ARM-CORE","KyberBlau"),d("LEP","KyberLila"),d("LO","KyberGelb")]},
     {lvl:49,cr:"1,3 Qi",d:[d("QIK-BIT","KyberLila"),d("Gunrunner","KyberLila"),d("B2 Heavy","KyberGelb")]},
-    {lvl:50,cr:"2,1 Qi",d:[d("FUS-3","KyberLila"),d("LOM","KyberGelb"),d("Opti-STRK","KyberGelb")]}
+    {lvl:50,cr:"2,1 Qi",d:[d("FUS-3","KyberLila"),d("LOM","KyberGelb"),d("Opti-STRK","KyberGelb")]},
+    {lvl:51,cr:"3,5 Qi",d:[d("LUG-G","KyberGelb"),d("BB","KyberLila"),d("AMP Walker","KyberGelb")]},
+    {lvl:52,cr:"5,8 Qi",d:[d("AXI-POD","KyberGelb"),d("Strike-ORB","KyberGelb"),d("MO-Trak","KyberGelb")]},
+    {lvl:53,cr:"9,5 Qi",d:[d("SCRP-R","KyberGelb"),d("Cyclens","KyberGelb"),d("Mecha-Droid","KyberRot")]},
+    {lvl:54,cr:"15,5 Qi",d:[d("ORB-XL","KyberGelb"),d("TRAK-R","KyberGelb"),d("IG","KyberRot")]},
+    {lvl:55,cr:"26 Qi",d:[d("RO-TOR","KyberGelb"),d("PZ","KyberRot"),d("Mono-WLKR","KyberRot")]}
   ],
 };
 
@@ -1058,6 +1093,7 @@ const REWARDS = {
   38:{nova:466,cr:932,xp:4660}, 39:{nova:497,cr:994,xp:4970},
   40:{nova:529,cr:1058,xp:5290},
   41:{nova:562,cr:1124,xp:5620}, 42:{nova:596,cr:1192,xp:5960}, 43:{nova:631,cr:1262,xp:6310}, 44:{nova:667,cr:1334,xp:6670}, 45:{nova:704,cr:1408,xp:7040}, 46:{nova:742,cr:1484,xp:7420}, 47:{nova:781,cr:1562,xp:7810}, 48:{nova:821,cr:1642,xp:8210}, 49:{nova:862,cr:1724,xp:8620}, 50:{nova:904,cr:1808,xp:9040},
+  51:{nova:947,cr:1894,xp:9470}, 52:{nova:991,cr:1982,xp:9910}, 53:{nova:1036,cr:2072,xp:10360}, 54:{nova:1082,cr:2164,xp:10820}, 55:{nova:1129,cr:2258,xp:11290},
 };
 
 // Nova-Kristalle bei NORMALEN Rebirths (seit v1.30). Key = neu erreichter RB.
@@ -1066,7 +1102,8 @@ const REBIRTH_NOVA = {
   20:5, 21:10, 22:15, 23:20, 24:25, 25:40, 26:50, 27:60,
   28:70, 29:80, 30:120, 31:140, 32:160, 33:180, 34:200, 35:300,
   36:300, 37:300, 38:300, 39:300, 40:300,
-  41:350, 42:350, 43:350, 44:350, 45:400, 46:400, 47:400, 48:400, 49:450, 50:500
+  41:350, 42:350, 43:350, 44:350, 45:400, 46:400, 47:400, 48:400, 49:450, 50:500,
+  51:500, 52:500, 53:550, 54:550, 55:600
 };
 const rebirthNovaAt = lvl => REBIRTH_NOVA[lvl] || 0;
 const rebirthNovaTotal = lvl => Object.entries(REBIRTH_NOVA)
@@ -1084,12 +1121,18 @@ const UNLOCKS = {
   36:"+320% Credit-Multi", 37:"+340% Credit-Multi · +10% Offline",
   38:"+360% Credit-Multi · +15% Krit-Wert", 39:"+380% Credit-Multi · +1h Offline",
   40:"+400% Credit-Multi · +20% Krit-Wert",
-  50:"Basislack",
+  41:"+420% Credit-Multi · +10% Offline", 42:"+440% Credit-Multi · +20% Krit-Wert", 43:"+460% Credit-Multi · +1h Offline",
+  44:"+480% Credit-Multi · +20% Krit-Wert", 45:"+500% Credit-Multi · +10% Offline", 46:"+520% Credit-Multi · +25% Krit-Wert",
+  47:"+540% Credit-Multi · +1h Offline", 48:"+560% Credit-Multi · +25% Krit-Wert", 49:"+580% Credit-Multi · +10% Offline",
+  50:"+600% Credit-Multi · +30% Krit-Wert · Basislack", 51:"+620% Credit-Multi · +1h Offline", 52:"+640% Credit-Multi · +30% Krit-Wert",
+  53:"+660% Credit-Multi · +10% Offline", 54:"+680% Credit-Multi · +30% Krit-Wert", 55:"+700% Credit-Multi",
 };
+// Stufen, bei denen sich die Quellen widersprechen
+const UNSURE = {53:"Quellen uneinig beim dritten Droiden: 3 Guides verlangen Kyber Rot, 2 nur Gelb. Sieh an der Rebirth-Station nach, bevor du Kristalle ausgibst."};
 
 const PHASES = [[1,5,"Start"],[6,10,"Aufbau"],[11,15,"Legendäre"],[16,20,"Regenbogen"],
                 [21,25,"Beskar"],[26,30,"Galaktisch"],[31,35,"Stellar"],[36,40,"Kyber"],
-                [41,45,"Kyber-Farben"],[46,50,"Finale"]];
+                [41,45,"Kyber-Farben"],[46,50,"Kyber Gelb"],[51,55,"Kyber Rot"]];
 
 // ===== Zustand =====
 const KEY = "dtt_v5";
@@ -1367,6 +1410,7 @@ function renderGoal(){
       <div class="c1">CREDITS</div><div class="c2">${next.cr}</div></div></div>
     ${rebirthNovaAt(next.lvl)?`<div class="rbnova"><div><div class="rk">NORMALER REBIRTH · BELOHNUNG</div><div class="rv">🔷 +${rebirthNovaAt(next.lvl)} NOVA</div></div><div class="cum">Bis RB${next.lvl}<br><b>${rebirthNovaTotal(next.lvl)} Nova</b></div></div>`:""}
     ${UNLOCKS[next.lvl]?`<div class="unlock">🔓 Schaltet frei: <b>${UNLOCKS[next.lvl]}</b></div>`:""}
+    ${UNSURE[next.lvl]?`<div class="unsure">⚠ ${UNSURE[next.lvl]}</div>`:""}
     ${rows}
     <div class="gstat ${all?"ok":""}">${all
       ? "✓ Alle Droiden da — Credits farmen und wiedergeboren werden"
@@ -1551,6 +1595,7 @@ function renderLadder(){
       ${rebirthNovaAt(r.lvl)?`<div class="rwline"><span class="nv">🔷 +${rebirthNovaAt(r.lvl)} Nova beim normalen Rebirth</span> · Lauf gesamt: ${rebirthNovaTotal(r.lvl)}</div>`:""}
       ${rw?`<div class="rwline"><span class="nv">SR 🔷 ${e}${rw.nova}</span> · <b>+${e}${rw.cr}%</b> Credits · +${e}${rw.xp}% XP</div>`:""}
       ${UNLOCKS[r.lvl]?`<div class="ulline">🔓 ${UNLOCKS[r.lvl]}</div>`:""}
+      ${UNSURE[r.lvl]?`<div class="unsure">⚠ ${UNSURE[r.lvl]}</div>`:""}
     </div>`;
   }).join("");
   wireLadder();
@@ -1637,7 +1682,7 @@ renderAll();
 (function(){
  'use strict';
  const GOLD='#6fd3ff',VIO='#b06bff',CY='#83d9f6',RED='#ff4d6a';
- const SRC={help:['Droid Tycoon Helper','https://droidtycoonhelper.com/events/'],v143:['Epic-Community v1.43.0','https://communities.epicgames.com/thread/star-wars-droid-tycoon-v1-43-0-the-reputation-system-is-here/efc0'],v142:['FOAD v1.42.0','https://x.com/FoadZone/status/2128893341417001240'],hg:['HappyGamer','https://happygamer.com/droid-tycoon-v1-42-0-patch-notes-rebirth-50-192627/'],v141:['Droidex v1.41','https://droidex.dubtrackr.win/updates/droid-tycoon-v1-41/'],v139:['Droidex v1.39','https://droidex.dubtrackr.win/updates/droid-tycoon-v1-39/'],hub:['Droid Tycoon Hub','https://droidtycoonhub.com/']};
+ const SRC={wiki:['Droid-Tycoon-Wiki','https://star-wars-droid-tycoon.fandom.com/wiki/Droid_Tycoon_Update_Log_-_2026'],help:['Droid Tycoon Helper','https://droidtycoonhelper.com/events/'],v143:['Epic-Community v1.43.0','https://communities.epicgames.com/thread/star-wars-droid-tycoon-v1-43-0-the-reputation-system-is-here/efc0'],v142:['FOAD v1.42.0','https://x.com/FoadZone/status/2128893341417001240'],hg:['HappyGamer','https://happygamer.com/droid-tycoon-v1-42-0-patch-notes-rebirth-50-192627/'],v141:['Droidex v1.41','https://droidex.dubtrackr.win/updates/droid-tycoon-v1-41/'],v139:['Droidex v1.39','https://droidex.dubtrackr.win/updates/droid-tycoon-v1-39/'],hub:['Droid Tycoon Hub','https://droidtycoonhub.com/']};
  // Zeiten in UTC. 13:00 PT = 21:00 UTC = 22:00 MEZ.
  const LANES=[
   {id:'patch',l:'Patches'},
@@ -1656,10 +1701,12 @@ renderAll();
   {lane:'patch',t:'v1.41.3 · Hotfix',s:'2026-11-29T18:00:00Z',patch:1,ok:1,src:'v141',info:'Kein Nova-Limit mehr im Life-Day-Event.'},
   {lane:'patch',t:'v1.42.0 · RB50 & Winter',s:'2026-12-04T18:00:00Z',patch:1,ok:1,src:'v142',info:'10 neue Rebirth-Stufen (Max. RB50), Adventskalender, B2-EMO-Winter-Event, Auto Roll im Nova-Shop, rückwirkender Eventpass-Bonus.'},
   {lane:'patch',t:'v1.43.0 · Reputation',s:'2026-12-19T18:00:00Z',patch:1,ok:1,src:'v143',info:'Reputation-System mit Verträgen und Boss B9, Syndicate-Shop, Fehlerbehebungen. Hotfix 1.43.1 am 20.12.'},
+  {lane:'patch',t:'v1.43.2 · B9-Preise',s:'2026-12-23T18:00:00Z',patch:1,ok:1,src:'wiki',info:'Neue Preise im B9-Shop, zwei neue Upgrades, vier neue Vertragsarten. Hotfix 1.43.3 am selben Tag.'},
+  {lane:'patch',t:'Kyber Rot & RB55',s:'2026-12-26T21:00:00Z',patch:1,ok:1,src:'wiki',info:'Kyber Rot, Rebirth 51 bis 55, rotes Lichtschwert und roter Basislack.'},
   {lane:'we',t:'Boosted Weekend',s:'2026-12-19T21:00:00Z',e:'2026-12-20T21:00:00Z',c:GOLD,ok:0,src:'help',info:'Lief zum Start von v1.43. Genaue Uhrzeit angenommen.'},
-  {lane:'we',t:'Kyber-Event · Rot',s:'2026-12-26T21:00:00Z',e:'2026-12-27T21:00:00Z',c:GOLD,ok:0,src:'help',info:'Neue Farbe Rot (×4,8 statt Gelb ×4,2), 5 % je Wurf, nach 14 Würfen ohne Rot sicher. Rebirth 51 bis 55 öffnen und verlangen vier rote Droiden je Pfad. 1, 5, 15 und 30 gebaute Kyber-Droiden geben 10 Kyber-Kristalle, 50 Nova, 50 Kyber-Kristalle und 250 Nova. Aus Spieldateien über eine Quelle.'},
+  {lane:'we',t:'Kyber-Event · Rot',s:'2026-12-26T21:00:00Z',e:'2026-12-27T21:00:00Z',c:GOLD,ok:1,src:'help',info:'Neue Farbe Rot (×4,8 statt Gelb ×4,2), 5 % je Wurf, nach 14 Würfen ohne Rot sicher. Rebirth 51 bis 55 sind offen. 1, 5, 15 und 30 gebaute Kyber-Droiden geben 10 Kyber-Kristalle, 50 Nova, 50 Kyber-Kristalle und 250 Nova. Aus Spieldateien über eine Quelle.'},
   {lane:'xmas',t:'Holiday Crate',s:'2026-12-24T05:00:00Z',e:'2026-12-27T05:00:00Z',c:GOLD,ok:0,src:'help',info:'Einmal einloggen, Kiste gratis. Inhalt: Basislack oder Hut, die Quellen sind uneinig.'},
-  {lane:'xmas',t:'Neujahrs-Event',s:'2027-01-01T00:00:00Z',e:'2027-01-02T00:00:00Z',c:GOLD,ok:1,src:'help',info:'Stündlich ein Ball-Drop, danach je 5 Min. Stellar-, Kyber- oder Scourge-Surge. Zeit steht auf der Event-Tafel im Spiel.'},
+  {lane:'xmas',t:'Neujahrs-Event',s:'2027-01-01T00:00:00Z',e:'2027-01-02T00:00:00Z',c:GOLD,ok:1,src:'help',info:'Stündlich ein Ball-Drop. Danach bringt der Sandcrawler in rund 3,5 Min. 69 Baupläne, je zu gleichen Teilen Stellar, Kyber oder Scourge. Einmal gibt es den Neujahrslack 2027: beim Drop da sein oder bis 5 Min. danach beitreten und die Kiste in der Basis öffnen. Zeit steht auf der Event-Tafel im Spiel.'},
   {lane:'boss',t:'Letzter Scourge-Bosskampf',s:'2026-11-14T21:00:00Z',e:'2026-11-15T21:00:00Z',c:GOLD,ok:1,src:'v139',info:'2× Credits, Chips und Spitzhackenschaden. Schadensziele 45.000 / 120.000 / 240.000.'},
   {lane:'life',t:'Life Day',s:'2026-11-21T21:00:00Z',e:'2026-11-22T21:00:00Z',c:GOLD,ok:0,info:'Life Orb zur Ladestation bringen und mit der Spitzhacke aufladen. Uhrzeit angenommen (wie Rerun).'},
   {lane:'life',t:'Life Day · Rerun',s:'2026-11-28T21:00:00Z',e:'2026-11-29T21:00:00Z',c:GOLD,ok:1,src:'v141',info:'Ein weiteres Wochenende Life Day. Eventpass gilt weiter, Thermal Imploder nicht aufnehmbar.'},
@@ -1813,11 +1860,11 @@ renderAll();
  // Rangliste: Credits/s je Droide und Variante (vor eigenen Multiplikatoren).
  // INCOME: { "Name": {r:"Mythisch", v:{Basis:..., Gold:..., ..., Kyber:..., Scourge:...}} }
  const INCOME = {"RIV-3T":{"r":"Mythisch","c":"Arbeiter","v":{"Basis":12600,"Gold":25200,"Diamant":50400,"Regenbogen":100800,"Beskar":201600,"Galaktisch":554400,"Stellar":1570000,"Kyber":1730000,"Scourge":1410000},"f":1},"AX-L":{"r":"Mythisch","c":"Kampf","v":{"Basis":12000,"Gold":24000,"Diamant":48000,"Regenbogen":96000,"Beskar":192000,"Galaktisch":528000,"Stellar":1500000,"Kyber":1650000,"Scourge":1340000},"f":1},"AXI-POD":{"r":"Mythisch","c":"Astromech","v":{"Basis":12000,"Gold":24000,"Diamant":48000,"Regenbogen":96000,"Beskar":192000,"Galaktisch":528000,"Stellar":1500000,"Kyber":1650000,"Scourge":1340000},"f":1},"X-ONK":{"r":"Mythisch","c":"Kampf","v":{"Basis":12000,"Gold":24000,"Diamant":48000,"Regenbogen":96000,"Beskar":192000,"Galaktisch":528000,"Stellar":1500000,"Kyber":1650000,"Scourge":1340000},"f":1},"LOW-MO":{"r":"Mythisch","c":"Arbeiter","v":{"Basis":11700,"Gold":23400,"Diamant":46800,"Regenbogen":93600,"Beskar":187200,"Galaktisch":514800,"Stellar":1462500,"Kyber":1608750,"Scourge":1310000},"f":1,"x":{"Basis":12600,"Gold":25200,"Diamant":50400,"Regenbogen":100800,"Beskar":201600,"Galaktisch":554400,"Stellar":1570000}},"MO-TRO":{"r":"Mythisch","c":"Astromech","v":{"Basis":11700,"Gold":23400,"Diamant":46800,"Regenbogen":93600,"Beskar":187200,"Galaktisch":514800,"Stellar":1462500,"Kyber":1608750,"Scourge":1310000},"f":1},"LUG-G":{"r":"Mythisch","c":"Arbeiter","v":{"Basis":11400,"Gold":22800,"Diamant":45600,"Regenbogen":91200,"Beskar":182400,"Galaktisch":501600,"Stellar":1430000,"Kyber":1570000,"Scourge":1280000},"f":1},"SRV-O":{"r":"Mythisch","c":"Kampf","v":{"Basis":11400,"Gold":22800,"Diamant":45600,"Regenbogen":91200,"Beskar":182400,"Galaktisch":501600,"Stellar":1430000,"Kyber":1570000,"Scourge":1280000},"f":1},"SKM-MR":{"r":"Mythisch","c":"Astromech","v":{"Basis":11100,"Gold":22200,"Diamant":44400,"Regenbogen":88800,"Beskar":177600,"Galaktisch":488400,"Stellar":1387500,"Kyber":1526250,"Scourge":1240000},"f":1},"KX":{"r":"Mythisch","c":"Kampf","v":{"Basis":7200,"Gold":14400,"Diamant":28800,"Regenbogen":57600,"Beskar":115200,"Galaktisch":316800,"Stellar":900000,"Kyber":990000,"Scourge":806000}},"Loadlifter":{"r":"Mythisch","c":"Arbeiter","v":{"Basis":7200,"Gold":14400,"Diamant":28800,"Regenbogen":57600,"Beskar":115200,"Galaktisch":316800,"Stellar":900000,"Kyber":990000,"Scourge":806000}},"MO-TRAK":{"r":"Mythisch","c":"Astromech","v":{"Basis":7200,"Gold":14400,"Diamant":28800,"Regenbogen":57600,"Beskar":115200,"Galaktisch":316800,"Stellar":900000,"Kyber":990000,"Scourge":806000}},"KL-NK":{"r":"Mythisch","c":"Protokoll","v":{"Basis":7000,"Gold":14000,"Diamant":28000,"Regenbogen":56000,"Beskar":112000,"Galaktisch":308000,"Stellar":875000,"Kyber":962500,"Scourge":784000},"f":1},"LEP":{"r":"Mythisch","c":"Arbeiter","v":{"Basis":6500,"Gold":13000,"Diamant":26000,"Regenbogen":52000,"Beskar":104000,"Galaktisch":286000,"Stellar":812500,"Kyber":893750,"Scourge":728000}},"TRI-TEK":{"r":"Mythisch","c":"Astromech","v":{"Basis":6500,"Gold":13000,"Diamant":26000,"Regenbogen":52000,"Beskar":104000,"Galaktisch":286000,"Stellar":812500,"Kyber":893750,"Scourge":728000}},"ECG":{"r":"Mythisch","c":"Astromech","v":{"Basis":6200,"Gold":12400,"Diamant":24800,"Regenbogen":49600,"Beskar":99200,"Galaktisch":272800,"Stellar":775000,"Kyber":852500,"Scourge":694000}},"DRFT-R":{"r":"Mythisch","c":"Astromech","v":{"Basis":5800,"Gold":11600,"Diamant":23200,"Regenbogen":46400,"Beskar":92800,"Galaktisch":255200,"Stellar":725000,"Kyber":797500,"Scourge":650000}},"IG":{"r":"Mythisch","c":"Kampf","v":{"Basis":5800,"Gold":11600,"Diamant":23200,"Regenbogen":46400,"Beskar":92800,"Galaktisch":255200,"Stellar":725000,"Kyber":797500,"Scourge":650000}},"RIC-1200":{"r":"Mythisch","c":"Arbeiter","v":{"Basis":5800,"Gold":11600,"Diamant":23200,"Regenbogen":46400,"Beskar":92800,"Galaktisch":255200,"Stellar":725000,"Kyber":797500,"Scourge":650000}},"RIC":{"r":"Mythisch","c":"Arbeiter","v":{"Basis":5100,"Gold":10200,"Diamant":20400,"Regenbogen":40800,"Beskar":81600,"Galaktisch":224400,"Stellar":637500,"Kyber":701250,"Scourge":571000}},"CYCLENS":{"r":"Mythisch","c":"Astromech","v":{"Basis":4400,"Gold":8800,"Diamant":17600,"Regenbogen":35200,"Beskar":70400,"Galaktisch":193600,"Stellar":550000,"Kyber":605000,"Scourge":493000}},"Snow Mouse":{"r":"Mythisch","c":"Arbeiter","v":{"Basis":4400,"Gold":8800,"Diamant":17600,"Regenbogen":35200,"Beskar":70400,"Galaktisch":193600,"Stellar":550000,"Kyber":605000,"Scourge":493000}},"TDA":{"r":"Mythisch","c":"Protokoll","v":{"Basis":4000,"Gold":8000,"Diamant":16000,"Regenbogen":32000,"Beskar":64000,"Galaktisch":176000,"Stellar":500000,"Kyber":550000,"Scourge":448000}},"FUS-3":{"r":"Legendär","c":"Arbeiter","v":{"Basis":2400,"Gold":4800,"Diamant":9600,"Regenbogen":19200,"Beskar":57600,"Galaktisch":144000,"Stellar":360000,"Kyber":396000,"Scourge":324000},"f":1},"ORB-XL":{"r":"Legendär","c":"Kampf","v":{"Basis":2400,"Gold":4800,"Diamant":9600,"Regenbogen":19200,"Beskar":57600,"Galaktisch":144000,"Stellar":360000,"Kyber":396000,"Scourge":324000},"f":1},"QIK-BIT":{"r":"Legendär","c":"Astromech","v":{"Basis":2400,"Gold":4800,"Diamant":9600,"Regenbogen":19200,"Beskar":57600,"Galaktisch":144000,"Stellar":360000,"Kyber":396000,"Scourge":324000},"f":1},"HV-EE":{"r":"Legendär","c":"Astromech","v":{"Basis":2250,"Gold":4500,"Diamant":9000,"Regenbogen":18000,"Beskar":54000,"Galaktisch":135000,"Stellar":337500,"Kyber":371250,"Scourge":304000},"f":1},"RO-TOR":{"r":"Legendär","c":"Arbeiter","v":{"Basis":2250,"Gold":4500,"Diamant":9000,"Regenbogen":18000,"Beskar":54000,"Galaktisch":135000,"Stellar":337500,"Kyber":371250,"Scourge":304000},"f":1},"TOR-Q":{"r":"Legendär","c":"Kampf","v":{"Basis":2160,"Gold":4320,"Diamant":8640,"Regenbogen":17280,"Beskar":51840,"Galaktisch":129600,"Stellar":324000,"Kyber":356400,"Scourge":292000},"f":1},"Mono-WLKR":{"r":"Legendär","c":"Arbeiter","v":{"Basis":1500,"Gold":3000,"Diamant":6000,"Regenbogen":12000,"Beskar":36000,"Galaktisch":90000,"Stellar":225000,"Kyber":247500,"Scourge":203000}},"Opti-STRK":{"r":"Legendär","c":"Kampf","v":{"Basis":1500,"Gold":3000,"Diamant":6000,"Regenbogen":12000,"Beskar":36000,"Galaktisch":90000,"Stellar":225000,"Kyber":247500,"Scourge":203000}},"R7":{"r":"Legendär","c":"Astromech","v":{"Basis":1500,"Gold":3000,"Diamant":6000,"Regenbogen":12000,"Beskar":36000,"Galaktisch":90000,"Stellar":225000,"Kyber":247500,"Scourge":203000}},"PLNK":{"r":"Legendär","c":"Arbeiter","v":{"Basis":1400,"Gold":2800,"Diamant":5600,"Regenbogen":11200,"Beskar":33600,"Galaktisch":84000,"Stellar":210000,"Kyber":231000,"Scourge":189000}},"B2-RP":{"r":"Legendär","c":"Kampf","v":{"Basis":1300,"Gold":2600,"Diamant":5210,"Regenbogen":10430,"Beskar":31300,"Galaktisch":78240,"Stellar":195600,"Kyber":215160,"Scourge":176000}},"BB9":{"r":"Legendär","c":"Astromech","v":{"Basis":1300,"Gold":2600,"Diamant":5200,"Regenbogen":10400,"Beskar":31200,"Galaktisch":78000,"Stellar":195000,"Kyber":214500,"Scourge":176000}},"JO9-4MN":{"r":"Legendär","c":"Arbeiter","v":{"Basis":1300,"Gold":2600,"Diamant":5200,"Regenbogen":10400,"Beskar":31200,"Galaktisch":78000,"Stellar":195000,"Kyber":214500,"Scourge":176000}},"Cyclo-Grav":{"r":"Legendär","c":"Kampf","v":{"Basis":1260,"Gold":2520,"Diamant":5040,"Regenbogen":10080,"Beskar":30240,"Galaktisch":75600,"Stellar":189000,"Kyber":207900,"Scourge":170000}},"Mecha-Droid":{"r":"Legendär","c":"Arbeiter","v":{"Basis":1240,"Gold":2490,"Diamant":4970,"Regenbogen":9950,"Beskar":29860,"Galaktisch":74640,"Stellar":186600,"Kyber":205260,"Scourge":168000}},"Proto-Roller":{"r":"Legendär","c":"Arbeiter","v":{"Basis":972,"Gold":1940,"Diamant":3890,"Regenbogen":7780,"Beskar":23330,"Galaktisch":58320,"Stellar":145800,"Kyber":160380,"Scourge":131000}},"PZ":{"r":"Legendär","c":"Protokoll","v":{"Basis":900,"Gold":1800,"Diamant":3600,"Regenbogen":7200,"Beskar":21600,"Galaktisch":54000,"Stellar":135000,"Kyber":148500,"Scourge":122000}},"N-UL":{"r":"Episch","c":"Arbeiter","v":{"Basis":1080,"Gold":2160,"Diamant":4320,"Regenbogen":8640,"Beskar":36720,"Galaktisch":56160,"Stellar":86400,"Kyber":95040,"Scourge":77800},"f":1},"OPT-AR":{"r":"Episch","c":"Kampf","v":{"Basis":1080,"Gold":2160,"Diamant":4320,"Regenbogen":8640,"Beskar":36720,"Galaktisch":56160,"Stellar":86400,"Kyber":95040,"Scourge":77800},"f":1},"SCRP-R":{"r":"Episch","c":"Astromech","v":{"Basis":1080,"Gold":2160,"Diamant":4320,"Regenbogen":8640,"Beskar":36720,"Galaktisch":56160,"Stellar":86400,"Kyber":95040,"Scourge":77800},"f":1},"ARM-CORE":{"r":"Episch","c":"Kampf","v":{"Basis":1030,"Gold":2070,"Diamant":4140,"Regenbogen":8280,"Beskar":35190,"Galaktisch":53820,"Stellar":82800,"Kyber":91080,"Scourge":74500},"f":1},"STRD-3":{"r":"Episch","c":"Arbeiter","v":{"Basis":1000,"Gold":2000,"Diamant":4000,"Regenbogen":8000,"Beskar":34000,"Galaktisch":52000,"Stellar":80000,"Kyber":88000,"Scourge":72000},"f":1},"BI-Bit":{"r":"Episch","c":"Astromech","v":{"Basis":960,"Gold":1920,"Diamant":3840,"Regenbogen":7680,"Beskar":32640,"Galaktisch":49920,"Stellar":76800,"Kyber":84480,"Scourge":69100},"f":1},"MPH":{"r":"Episch","c":"Astromech","v":{"Basis":690,"Gold":1380,"Diamant":2760,"Regenbogen":5520,"Beskar":23460,"Galaktisch":35880,"Stellar":55200,"Kyber":60720,"Scourge":49700}},"Gunrunner":{"r":"Episch","c":"Arbeiter","v":{"Basis":660,"Gold":1320,"Diamant":2640,"Regenbogen":5280,"Beskar":22440,"Galaktisch":34320,"Stellar":52800,"Kyber":58080,"Scourge":47500}},"B1 Heavy":{"r":"Episch","c":"Kampf","v":{"Basis":600,"Gold":1200,"Diamant":2400,"Regenbogen":4800,"Beskar":20400,"Galaktisch":31200,"Stellar":48000,"Kyber":52800,"Scourge":43200},"x":{"Gold":1300}},"AMP Walker":{"r":"Episch","c":"Arbeiter","v":{"Basis":570,"Gold":1140,"Diamant":2280,"Regenbogen":4560,"Beskar":19380,"Galaktisch":29640,"Stellar":45600,"Kyber":50160,"Scourge":41000}},"Strike-Orb":{"r":"Episch","c":"Kampf","v":{"Basis":540,"Gold":1080,"Diamant":2160,"Regenbogen":4320,"Beskar":18360,"Galaktisch":28080,"Stellar":43200,"Kyber":47520,"Scourge":38900}},"SEN-TRI":{"r":"Episch","c":"Arbeiter","v":{"Basis":510,"Gold":1020,"Diamant":2040,"Regenbogen":4080,"Beskar":17340,"Galaktisch":26520,"Stellar":40800,"Kyber":44880,"Scourge":36700}},"R2":{"r":"Episch","c":"Astromech","v":{"Basis":480,"Gold":960,"Diamant":1920,"Regenbogen":3840,"Beskar":16320,"Galaktisch":24960,"Stellar":38400,"Kyber":42240,"Scourge":34600},"x":{"Basis":360,"Gold":720,"Diamant":1400,"Regenbogen":2900,"Beskar":12200,"Galaktisch":18700,"Stellar":28800,"Kyber":31700}},"KT":{"r":"Episch","c":"Arbeiter","v":{"Basis":450,"Gold":900,"Diamant":1800,"Regenbogen":3600,"Beskar":15300,"Galaktisch":23400,"Stellar":36000,"Kyber":39600,"Scourge":32400}},"LNG-Shot":{"r":"Episch","c":"Kampf","v":{"Basis":450,"Gold":900,"Diamant":1800,"Regenbogen":3600,"Beskar":15300,"Galaktisch":23400,"Stellar":36000,"Kyber":39600,"Scourge":32400}},"B2 Super":{"r":"Episch","c":"Kampf","v":{"Basis":420,"Gold":840,"Diamant":1680,"Regenbogen":3360,"Beskar":14280,"Galaktisch":21840,"Stellar":33600,"Kyber":36960,"Scourge":30200}},"Opti-Pod":{"r":"Episch","c":"Arbeiter","v":{"Basis":390,"Gold":780,"Diamant":1560,"Regenbogen":3120,"Beskar":13260,"Galaktisch":20280,"Stellar":31200,"Kyber":34320,"Scourge":28100}},"B2 Heavy":{"r":"Episch","c":"Kampf","v":{"Basis":360,"Gold":720,"Diamant":1440,"Regenbogen":2880,"Beskar":12240,"Galaktisch":18720,"Stellar":28800,"Kyber":31680,"Scourge":25900},"x":{"Basis":480,"Gold":960,"Diamant":1900,"Regenbogen":3800,"Beskar":16300,"Galaktisch":25000,"Stellar":38400}},"TRAK-R":{"r":"Episch","c":"Astromech","v":{"Basis":330,"Gold":660,"Diamant":1320,"Regenbogen":2640,"Beskar":11220,"Galaktisch":17160,"Stellar":26400,"Kyber":29040,"Scourge":23800}},"EGL":{"r":"Episch","c":"Arbeiter","v":{"Basis":300,"Gold":600,"Diamant":1200,"Regenbogen":2400,"Beskar":10200,"Galaktisch":15600,"Stellar":24000,"Kyber":26400,"Scourge":21600}},"R6":{"r":"Episch","c":"Astromech","v":{"Basis":300,"Gold":600,"Diamant":1200,"Regenbogen":2400,"Beskar":10200,"Galaktisch":15600,"Stellar":24000,"Kyber":26400,"Scourge":21600}},"Haul-R":{"r":"Episch","c":"Kampf","v":{"Basis":270,"Gold":540,"Diamant":1080,"Regenbogen":2160,"Beskar":9180,"Galaktisch":14040,"Stellar":21600,"Kyber":23760,"Scourge":19400}},"LO":{"r":"Episch","c":"Arbeiter","v":{"Basis":240,"Gold":480,"Diamant":960,"Regenbogen":1920,"Beskar":8160,"Galaktisch":12480,"Stellar":19200,"Kyber":21120,"Scourge":17300}},"Util-Tec (Ulti-Tech)":{"r":"Episch","c":"Astromech","v":{"Basis":210,"Gold":420,"Diamant":840,"Regenbogen":1680,"Beskar":7140,"Galaktisch":10920,"Stellar":16800,"Kyber":18480,"Scourge":15100}},"ORB-Walker":{"r":"Episch","c":"Astromech","v":{"Basis":180,"Gold":360,"Diamant":720,"Regenbogen":1440,"Beskar":6120,"Galaktisch":9360,"Stellar":14400,"Kyber":15840,"Scourge":13000}},"BB":{"r":"Episch","c":"Astromech","v":{"Basis":150,"Gold":300,"Diamant":600,"Regenbogen":1200,"Beskar":5100,"Galaktisch":7800,"Stellar":12000,"Kyber":13200,"Scourge":10800}},"Groundmech":{"r":"Episch","c":"Arbeiter","v":{"Basis":120,"Gold":240,"Diamant":480,"Regenbogen":960,"Beskar":4080,"Galaktisch":6240,"Stellar":9600,"Kyber":10560,"Scourge":8640}},"LOM":{"r":"Episch","c":"Protokoll","v":{"Basis":105,"Gold":210,"Diamant":420,"Regenbogen":840,"Beskar":3570,"Galaktisch":5460,"Stellar":8400,"Kyber":9240,"Scourge":7560}},"BTL-R":{"r":"Selten","c":"Kampf","v":{"Basis":72,"Gold":144,"Diamant":288,"Regenbogen":576,"Beskar":864,"Galaktisch":1720,"Stellar":2300,"Kyber":2534,"Scourge":2070},"f":1},"WHL-EX":{"r":"Selten","c":"Arbeiter","v":{"Basis":72,"Gold":144,"Diamant":288,"Regenbogen":576,"Beskar":864,"Galaktisch":1730,"Stellar":2300,"Kyber":2534,"Scourge":2070},"f":1},"ZRO-TEC":{"r":"Selten","c":"Astromech","v":{"Basis":72,"Gold":144,"Diamant":288,"Regenbogen":576,"Beskar":864,"Galaktisch":1720,"Stellar":2300,"Kyber":2534,"Scourge":2070},"f":1},"EG-58":{"r":"Selten","c":"Arbeiter","v":{"Basis":70,"Gold":140,"Diamant":280,"Regenbogen":560,"Beskar":840,"Galaktisch":1680,"Stellar":2240,"Kyber":2464,"Scourge":2020}},"B1 Security":{"r":"Selten","c":"Kampf","v":{"Basis":66,"Gold":132,"Diamant":264,"Regenbogen":528,"Beskar":792,"Galaktisch":1580,"Stellar":2110,"Kyber":2320,"Scourge":1900}},"HOV-R":{"r":"Selten","c":"Kampf","v":{"Basis":62,"Gold":124,"Diamant":248,"Regenbogen":496,"Beskar":744,"Galaktisch":1480,"Stellar":1980,"Kyber":2180,"Scourge":1780}},"B-U4D":{"r":"Selten","c":"Arbeiter","v":{"Basis":58,"Gold":116,"Diamant":232,"Regenbogen":464,"Beskar":696,"Galaktisch":1390,"Stellar":1860,"Kyber":2040,"Scourge":1670}},"R9":{"r":"Selten","c":"Astromech","v":{"Basis":54,"Gold":108,"Diamant":216,"Regenbogen":432,"Beskar":648,"Galaktisch":1290,"Stellar":1730,"Kyber":1900,"Scourge":1560}},"R4":{"r":"Selten","c":"Astromech","v":{"Basis":50,"Gold":100,"Diamant":200,"Regenbogen":400,"Beskar":600,"Galaktisch":1200,"Stellar":1600,"Kyber":1760,"Scourge":1440}},"Senate Hovercam":{"r":"Selten","c":"Arbeiter","v":{"Basis":46,"Gold":92,"Diamant":184,"Regenbogen":368,"Beskar":552,"Galaktisch":1100,"Stellar":1470,"Kyber":1610,"Scourge":1320}},"ARG":{"r":"Selten","c":"Arbeiter","v":{"Basis":42,"Gold":84,"Diamant":168,"Regenbogen":336,"Beskar":504,"Galaktisch":1000,"Stellar":1340,"Kyber":1480,"Scourge":1210}},"A-LT":{"r":"Selten","c":"Astromech","v":{"Basis":36,"Gold":72,"Diamant":144,"Regenbogen":288,"Beskar":432,"Galaktisch":864,"Stellar":1150,"Kyber":1260,"Scourge":1040}},"ROLL-R":{"r":"Selten","c":"Arbeiter","v":{"Basis":31,"Gold":62,"Diamant":124,"Regenbogen":248,"Beskar":372,"Galaktisch":744,"Stellar":992,"Kyber":1090,"Scourge":893}},"VECT-Arm":{"r":"Selten","c":"Kampf","v":{"Basis":27,"Gold":54,"Diamant":108,"Regenbogen":216,"Beskar":324,"Galaktisch":648,"Stellar":864,"Kyber":950,"Scourge":778}},"Bal-Core":{"r":"Selten","c":"Arbeiter","v":{"Basis":23,"Gold":46,"Diamant":92,"Regenbogen":184,"Beskar":276,"Galaktisch":552,"Stellar":736,"Kyber":809,"Scourge":662}},"NAV-EX":{"r":"Selten","c":"Kampf","v":{"Basis":18,"Gold":36,"Diamant":72,"Regenbogen":144,"Beskar":216,"Galaktisch":432,"Stellar":576,"Kyber":633,"Scourge":518}},"LFT-3R":{"r":"Gewöhnlich","c":"Kampf","v":{"Basis":18,"Gold":36,"Diamant":72,"Regenbogen":144,"Beskar":216,"Galaktisch":432,"Stellar":576,"Kyber":630,"Scourge":518},"f":1},"2BB":{"r":"Selten","c":"Astromech","v":{"Basis":17,"Gold":34,"Diamant":68,"Regenbogen":136,"Beskar":204,"Galaktisch":408,"Stellar":544,"Kyber":598,"Scourge":490}},"Quad Sentry":{"r":"Gewöhnlich","c":"Astromech","v":{"Basis":17,"Gold":34,"Diamant":68,"Regenbogen":136,"Beskar":204,"Galaktisch":408,"Stellar":544,"Kyber":595,"Scourge":490},"f":1},"ION Probe":{"r":"Gewöhnlich","c":"Arbeiter","v":{"Basis":16,"Gold":32,"Diamant":64,"Regenbogen":128,"Beskar":192,"Galaktisch":384,"Stellar":512,"Kyber":560,"Scourge":461},"f":1},"BDX Explorer":{"r":"Selten","c":"Arbeiter","v":{"Basis":15,"Gold":30,"Diamant":60,"Regenbogen":120,"Beskar":180,"Galaktisch":360,"Stellar":480,"Kyber":528,"Scourge":432}},"SA-5":{"r":"Selten","c":"Protokoll","v":{"Basis":14,"Gold":28,"Diamant":56,"Regenbogen":112,"Beskar":168,"Galaktisch":336,"Stellar":448,"Kyber":493,"Scourge":403}},"Imperial Probe":{"r":"Gewöhnlich","c":"Kampf","v":{"Basis":6,"Gold":12,"Diamant":24,"Regenbogen":48,"Beskar":72,"Galaktisch":144,"Stellar":192,"Kyber":211,"Scourge":173}},"B1 Battle":{"r":"Gewöhnlich","c":"Kampf","v":{"Basis":5,"Gold":10,"Diamant":20,"Regenbogen":40,"Beskar":60,"Galaktisch":120,"Stellar":160,"Kyber":176,"Scourge":144}},"Gonk":{"r":"Gewöhnlich","c":"Arbeiter","v":{"Basis":4,"Gold":8,"Diamant":16,"Regenbogen":32,"Beskar":48,"Galaktisch":96,"Stellar":128,"Kyber":140,"Scourge":115}},"ID10":{"r":"Gewöhnlich","c":"Kampf","v":{"Basis":4,"Gold":8,"Diamant":16,"Regenbogen":32,"Beskar":48,"Galaktisch":96,"Stellar":128,"Kyber":140,"Scourge":115}},"R8":{"r":"Gewöhnlich","c":"Astromech","v":{"Basis":4,"Gold":8,"Diamant":16,"Regenbogen":32,"Beskar":48,"Galaktisch":96,"Stellar":128,"Kyber":140,"Scourge":115}},"CB":{"r":"Gewöhnlich","c":"Astromech","v":{"Basis":3,"Gold":6,"Diamant":12,"Regenbogen":24,"Beskar":36,"Galaktisch":72,"Stellar":96,"Kyber":105,"Scourge":86}},"DRK-1 Probe":{"r":"Gewöhnlich","c":"Kampf","v":{"Basis":3,"Gold":6,"Diamant":12,"Regenbogen":24,"Beskar":36,"Galaktisch":72,"Stellar":96,"Kyber":105,"Scourge":86}},"R3":{"r":"Gewöhnlich","c":"Astromech","v":{"Basis":3,"Gold":6,"Diamant":12,"Regenbogen":24,"Beskar":36,"Galaktisch":72,"Stellar":96,"Kyber":105,"Scourge":86}},"R5":{"r":"Gewöhnlich","c":"Astromech","v":{"Basis":3,"Gold":6,"Diamant":12,"Regenbogen":24,"Beskar":36,"Galaktisch":72,"Stellar":96,"Kyber":105,"Scourge":86}},"Mouse":{"r":"Gewöhnlich","c":"Arbeiter","v":{"Basis":2,"Gold":4,"Diamant":8,"Regenbogen":16,"Beskar":24,"Galaktisch":48,"Stellar":64,"Kyber":70,"Scourge":58}},"Pit":{"r":"Gewöhnlich","c":"Arbeiter","v":{"Basis":2,"Gold":4,"Diamant":8,"Regenbogen":16,"Beskar":24,"Galaktisch":48,"Stellar":64,"Kyber":70,"Scourge":58}}};
- const SRCNOTE = "Credits pro Sekunde in einem Slot, vor deinen Multiplikatoren; Kyber ist mit aktivierter Farbe gerechnet (Grün ×3, Blau ×3,25, Lila ×3,6, Gelb ×4,2), Scourge ohne Hive Mind; im eigenen Klassenbereich +10 %. Ikonische Droiden zahlen einen Anteil am ganzen Lager und stehen deshalb nicht in der Liste. Quelle: Droid Tycoon Helper (Patch 1.43, Stand 20.12.2026), abgeglichen mit Droidex.";
+ const SRCNOTE = "Credits pro Sekunde in einem Slot, vor deinen Multiplikatoren; Kyber ist mit aktivierter Farbe gerechnet (Grün ×3, Blau ×3,25, Lila ×3,6, Gelb ×4,2, Rot ×4,8), Scourge ohne Hive Mind; im eigenen Klassenbereich +10 %. Ikonische Droiden zahlen einen Anteil am ganzen Lager und stehen deshalb nicht in der Liste. Quelle: Droid Tycoon Helper (Patch 1.43, Stand 20.12.2026), abgeglichen mit Droidex.";
  const $r = id => document.getElementById(id);
- const RK = ['Basis','Gold','Diamant','Regenbogen','Beskar','Galaktisch','Stellar','Kyber','KyberBlau','KyberLila','KyberGelb','Scourge'];
+ const RK = ['Basis','Gold','Diamant','Regenbogen','Beskar','Galaktisch','Stellar','Kyber','KyberBlau','KyberLila','KyberGelb','KyberRot','Scourge'];
  // INCOME.v.Kyber ist der inaktive Wert; die Farbe multipliziert ihn (Kyber = Grün)
- const KM = { Kyber: 3, KyberBlau: 3.25, KyberLila: 3.6, KyberGelb: 4.2 };
+ const KM = { Kyber: 3, KyberBlau: 3.25, KyberLila: 3.6, KyberGelb: 4.2, KyberRot: 4.8 };
  const val = (d, t) => KM[t] ? d.v.Kyber * KM[t] : d.v[t];
  let mode = 'all', tier = 'Kyber', showAll = false;
  try { const s = JSON.parse(localStorage.getItem('dtt_rank_v1') || '{}'); if (s.mode) mode = s.mode; if (RK.includes(s.tier)) tier = s.tier; } catch (e) {}
@@ -1871,7 +1918,7 @@ renderAll();
 }
 </script>
 <script>{
- // Timer (UTC-Takt), Super-Rebirth-Rechner, Automatisierung, Tagesroutine. Quelle: Droid Tycoon Helper, v1.43, 20.12.2026
+ // Timer (UTC-Takt), Super-Rebirth-Rechner, Automatisierung, Tagesroutine. Quelle: Droid Tycoon Helper, v1.43.3, 30.12.2026
  const $t = id => document.getElementById(id), MIN = 6e4, H = 36e5, D = 864e5;
  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? { ...d, ...v } : d; } catch (e) { return d; } };
  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -1987,18 +2034,20 @@ renderAll();
 
  // ---------- Boss B9: Reihenfolge (Gesamtkosten aller Stufen; eigene Bewertung)
  const B9 = [
-  ['spec', 'Special Contracts (ab Stufe 20)', 500, 'Sofort kaufen, sobald du Stufe 20 hast. Schon der schwächste zahlt 640 Tokens. Sie erscheinen selten, spätestens nach 6 Spielstunden.'],
-  ['chips', 'Cheaper Chips', 10000, 'Jede Droiden-Aufwertung kostet bis zu 20 % weniger Chips. Wirkt in jedem Lauf, ohne Zusatzaufwand.'],
-  ['pick', 'Brass Pickaxe', 7450, 'Bis zu 12 Spitzhacken-Stufen, die den Super Rebirth überstehen. Kauf vorher die billigen Stufen von Pickaxe Mastery mit Nova.'],
-  ['cant', 'Cantina Cut', 6300, 'Bis zu 50 % mehr Credits, Chips und Kyber-Kristalle aus Cantina-Aufträgen. Nach vorn ziehen, wenn du die regelmäßig machst.'],
-  ['dbl', 'Contract Specialist', 15800, 'Bis zu 25 % Chance auf doppelten Lohn. Voll ausgebaut rechnet er sich erst nach rund 63.000 verdienten Tokens.'],
-  ['luck', "Feelin' Lucky", 16200, 'Bessere Chancen am Lucky Pit. Bleibt Glücksspiel, deshalb spät.'],
-  ['sec', 'Second Chances', 23500, 'Bis zu 4 Lucky-Pit-Versuche alle 22 Stunden. Teuerstes Upgrade, zuletzt.']
+  ['spec', 'Special Contracts (ab Stufe 20)', 630, 'Sofort kaufen, sobald du Stufe 20 hast. Schon der schwächste zahlt 640 Tokens. Sie erscheinen selten, spätestens nach 6 Spielstunden.'],
+  ['crate', 'More Nova Crates', 15500, 'Bis zu 6 statt 3 Nova-Kisten am Tag, also mindestens 30 Nova extra. Zum Vergleich: Ein Lauf bis Rebirth 20 zahlt 84. Lohnt nur, wenn du mehr als 45 Minuten am Tag aktiv spielst.'],
+  ['chips', 'Cheaper Chips', 12500, 'Jede Droiden-Aufwertung kostet bis zu 20 % weniger Chips. Wirkt in jedem Lauf, ohne Zusatzaufwand.'],
+  ['pick', 'Brass Pickaxe', 9320, 'Bis zu 12 Spitzhacken-Stufen, die den Super Rebirth überstehen. Kauf vorher die billigen Stufen von Pickaxe Mastery mit Nova.'],
+  ['cant', 'Cantina Cut', 7890, 'Bis zu 50 % mehr Credits, Chips und Kyber-Kristalle aus Cantina-Aufträgen. Nach vorn ziehen, wenn du die regelmäßig machst.'],
+  ['dbl', 'Contract Specialist', 19760, 'Bis zu 25 % Chance auf doppelten Lohn. Voll ausgebaut rechnet er sich erst nach rund 79.000 verdienten Tokens.'],
+  ['canc', 'Contract Cancel', 11880, 'Bis zu 3 Verträge am Tag abbrechen. Unnötig, wenn du nur annimmst, was du sicher schaffst.'],
+  ['luck', "Feelin' Lucky", 20250, 'Bessere Chancen am Lucky Pit. Bleibt Glücksspiel, deshalb spät.'],
+  ['sec', 'Second Chances', 29380, 'Bis zu 4 Lucky-Pit-Versuche alle 22 Stunden. Teuerstes Upgrade, zuletzt.']
  ];
  const ownB = load('dtt_b9_v1', {});
  function b9() {
   const open = B9.filter(a => !ownB[a[0]]), nx = open[0];
-  $t('b9List').innerHTML = '<h2 id="b9H">Boss B9: was zuerst?</h2><p>' + (nx ? 'Als Nächstes: <b>' + nx[1] + '</b>' + (nx[0] === 'spec' && open[1] ? ', bis dahin <b>' + open[1][1] + '</b>' : '') + '.' : 'Alles gekauft.') + ' Alle Upgrades überstehen den Super Rebirth. Die Zahl ist der Preis für alle Stufen zusammen in Tokens.</p><ul class="chk">' + B9.map(a => '<li><label><input type="checkbox" data-b9="' + a[0] + '"' + (ownB[a[0]] ? ' checked' : '') + '><span><b>' + a[1] + '</b><small>' + a[3] + '</small></span><em>' + a[2].toLocaleString('de-DE') + '</em></label></li>').join('') + '</ul><p class="hint">Finger weg von Lacken und Effekten (5.000 bis 40.000 Tokens), bis die ersten vier Upgrades stehen. Reihenfolge ist unsere Einschätzung. Preise: Droid Tycoon Helper, 21.12.2026, aus einer Quelle.</p>';
+  $t('b9List').innerHTML = '<h2 id="b9H">Boss B9: was zuerst?</h2><p>' + (nx ? 'Als Nächstes: <b>' + nx[1] + '</b>' + (nx[0] === 'spec' && open[1] ? ', bis dahin <b>' + open[1][1] + '</b>' : '') + '.' : 'Alles gekauft.') + ' Alle Upgrades überstehen den Super Rebirth. Die Zahl ist der Preis für alle Stufen zusammen in Tokens.</p><ul class="chk">' + B9.map(a => '<li><label><input type="checkbox" data-b9="' + a[0] + '"' + (ownB[a[0]] ? ' checked' : '') + '><span><b>' + a[1] + '</b><small>' + a[3] + '</small></span><em>' + a[2].toLocaleString('de-DE') + '</em></label></li>').join('') + '</ul><p class="hint">Finger weg von Lacken, Effekten und Boosts, bis die ersten fünf stehen. Der Rebirth Blueprint kostet inzwischen 10.000 Tokens. Reihenfolge ist unsere Einschätzung. Preise seit v1.43.2: Droid Tycoon Helper, 30.12.2026, aus einer Quelle.</p>';
   $t('b9List').querySelectorAll('[data-b9]').forEach(c => c.onchange = () => { const id = c.dataset.b9; ownB[id] = c.checked; store('dtt_b9_v1', ownB); b9(); $t('b9List').querySelector('[data-b9="' + id + '"]').focus(); });
  }
 
@@ -2006,7 +2055,7 @@ renderAll();
  const DAILY = [
   ['c1', '1. Nova-Kiste', '15 Minuten aktiv spielen. Nach 60 Sekunden Stillstand pausiert der Zähler.'],
   ['c2', '2. Nova-Kiste', 'Je 10 Nova, plus 1 pro 20 Rebirths insgesamt.'],
-  ['c3', '3. Nova-Kiste', 'Danach ist für heute Schluss.'],
+  ['c3', '3. Nova-Kiste', 'Danach ist Schluss, mit More Nova Crates von B9 gibt es bis zu 6.'],
   ['q', 'Tagesquests', 'Die schwere zahlt Nova und oft genau den Bauplan, der dir für den nächsten Rebirth fehlt.'],
   ['a', 'Adventskalender', 'Bis 3. Januar, 22:00 Uhr. Das letzte Geschenk ist B1 Mercenary (doppelte Kyber-Kristalle).', Date.parse('2027-01-03T21:00:00Z')],
   ['k', 'Vertrag laufen lassen', 'Am bequemsten ist Credit Launderer (112 bis 480 Tokens): Er zählt nur dein laufendes Einkommen.']
